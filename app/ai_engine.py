@@ -194,10 +194,10 @@ def answer_codebase_question(repo_path: str, query: str) -> dict:
     """
     Answer a question about an indexed codebase using RAG + local Ollama.
 
-    Retrieves the top `RAG_TOP_K` chunks from the persistent ChromaDB
-    collection (`repolens_codebase` in `./chroma_db`, populated by
-    rag_indexer.index_codebase) that best match `query`, then asks the
-    local Ollama model to answer strictly from that context.
+    Retrieves the top `RAG_TOP_K` chunks from the Supabase pgvector table
+    `code_embeddings` (populated by rag_indexer.index_codebase) that best
+    match `query`, via the `match_code_embeddings` RPC, then asks the local
+    Ollama model to answer strictly from that context.
 
     Args:
         repo_path (str): Path to the repository the question is about

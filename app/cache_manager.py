@@ -4,7 +4,12 @@ import threading
 from datetime import datetime
 
 # Reuse the same cache file path and lock as db_client
-from .db_client import CACHE_FILE, _CACHE_FILE_LOCK
+from .db_client import (
+    CACHE_FILE,
+    SUPABASE_ENABLED,
+    _CACHE_FILE_LOCK,
+    _delete_supabase_except,
+)
 
 
 def _load_cache() -> dict:
@@ -52,6 +57,10 @@ def clear_cache_except(repo_path: str) -> None:
             if entry.get("repo_path") == repo_path
         }
         _write_cache(filtered)
+
+    # Mirror the local prune in Supabase so the DB doesn't grow unbounded
+    # (B2). Best-effort; failures are logged inside db_client, never raised.
+    _delete_supabase_except(repo_path)
 
 
 def purge_cache() -> None:

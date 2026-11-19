@@ -207,6 +207,30 @@ def _upsert_supabase(
     return True
 
 
+def _delete_supabase_except(repo_path: str) -> None:
+    """
+    Delete Supabase cache rows whose ``repo_path`` differs from the target.
+
+    Mirrors the local JSON cache pruning in ``cache_manager.clear_cache_except``
+    so the database does not grow without bound (every repo ever analyzed stays
+    in ``repo_analysis`` forever otherwise). Deleting is best-effort: failures
+    are logged and ignored so a DB blip never breaks the analysis request.
+
+    Args:
+        repo_path (str): The repository path to keep (all other rows removed).
+    """
+    if not SUPABASE_ENABLED or not repo_path:
+        return
+    try:
+        response = _get_http_client().delete(
+            CACHE_TABLE,
+            params={"repo_path": f"neq.{repo_path}"},
+        )
+        response.raise_for_status()
+    except Exception as e:  # noqa: BLE001 - prune is best-effort
+        logger.warning("Supabase cache prune failed: %s", e)
+
+
 # --- Local JSON file fallback helpers --------------------------------------
 
 def _load_cache_file() -> dict:

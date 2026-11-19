@@ -5,6 +5,7 @@ Extracts and analyzes commit metrics from local Git repositories
 using subprocess and Pandas for data processing.
 """
 
+import logging
 import os
 import re
 import subprocess
@@ -12,6 +13,8 @@ from collections import Counter
 from pathlib import Path
 
 import pandas as pd
+
+logger = logging.getLogger(__name__)
 
 # ASCII Unit Separator (0x1F). Effectively never appears in commit metadata,
 # unlike "|" which regularly shows up in commit subjects (e.g. conventional
@@ -233,7 +236,12 @@ def get_language_distribution(repo_path: str) -> list:
         "Cargo.lock",
     }
 
-    for root, dirs, names in os.walk(repo_path):
+    def _walk_error(os_error: OSError):
+        # Permission-denied or otherwise unreadable subtree: log and keep
+        # walking the rest of the repo instead of aborting the whole scan.
+        logger.debug("Skipping unreadable directory during language scan: %s", os_error)
+
+    for root, dirs, names in os.walk(repo_path, onerror=_walk_error):
         dirs[:] = [d for d in dirs if d not in ignored]
         for name in names:
             if name in ignored_files:
@@ -349,6 +357,10 @@ def _parse_code_churn(repo_path: str) -> list[dict]:
     for line in output.splitlines():
         line = line.strip()
         if line.startswith("COMMIT:"):
+            # Reset the tracked date first so a commit that emits no shortstat
+            # line (e.g. a merge commit) can never bleed its predecessor's date
+            # onto the next commit's insertions/deletions (B4).
+            current_date = None
             # Extract date from the commit header
             parts = line[len("COMMIT:"):].split(FIELD_SEP)
             if len(parts) >= 3:

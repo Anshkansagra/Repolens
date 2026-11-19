@@ -7,6 +7,7 @@ Supports both local Git repositories and remote GitHub URLs.
 import logging
 import os
 import shutil
+from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -14,7 +15,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from .ai_engine import answer_codebase_question, generate_standup_summary
 from .db_client import get_cached_analysis, save_analysis_cache
@@ -25,25 +26,34 @@ from .dependency_parser import build_dependency_graph
 from .git_parser import extract_repo_metrics
 from .utils import (
     clone_github_repo,
+    extract_repo_info,
     get_latest_commit_hash,
+    get_remote_head_hash,
     is_github_url,
     validate_git_repo,
 )
 
-# Initialize FastAPI application
-app = FastAPI(title="RepoLens", description="AI-powered local Git repository analyzer")
-
-@app.on_event("startup")
-def _warm_embeddings_model():
-    """Pre-load the embedding model at server startup instead of on the
-    first indexing/chat request, so users aren't hit with a multi-minute
-    first-request delay while the model loads."""
+# Replaced the deprecated `@app.on_event("startup")` hook with a proper
+# lifespan context manager (B5), keeping the app compatible with current
+# Starlette/FastAPI versions.
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    """Warm the embedding model at startup instead of on first request."""
     try:
         from .rag_indexer import _load_embeddings
         _load_embeddings()
         logging.getLogger(__name__).info("Embedding model pre-loaded.")
     except Exception as e:
         logging.getLogger(__name__).warning("Embedding model pre-load failed: %s", e)
+    yield
+
+
+# Initialize FastAPI application
+app = FastAPI(
+    title="RepoLens",
+    description="AI-powered local Git repository analyzer",
+    lifespan=lifespan,
+)
 
 
 # Repo root derived from this file's own location. Root cause of the
@@ -104,20 +114,22 @@ async def require_api_key(authorization: str | None = Header(default=None)) -> N
 
 
 # Pydantic model for analysis request
+# B12: bound repo_path length/emptiness so super-long or malformed inputs can't
+# cause pathological git timeouts or odd clone behavior.
 class AnalysisRequest(BaseModel):
-    repo_path: str
+    repo_path: str = Field(..., min_length=1, max_length=4096)
     force_refresh: bool = False
 
 
 # Pydantic model for AI feature requests (standup summary / codebase index)
 class RepoPathRequest(BaseModel):
-    repo_path: str
+    repo_path: str = Field(..., min_length=1, max_length=4096)
 
 
 # Pydantic model for the RAG codebase chat request
 class ChatRequest(BaseModel):
-    repo_path: str
-    query: str
+    repo_path: str = Field(..., min_length=1, max_length=4096)
+    query: str = Field(..., min_length=1, max_length=8192)
 
 
 def _resolve_repo_path(repo_input: str) -> tuple:
@@ -188,22 +200,30 @@ async def analyze_repository(request: AnalysisRequest):
     temp_cleanup_path = None
 
     try:
-        # --- Handle GitHub URLs ---
-        if is_github_url(repo_input):
-            cloned_path, repo_name = clone_github_repo(repo_input)
-            temp_cleanup_path = cloned_path
-            real_path = cloned_path
+        # --- Resolve input type: remote GitHub URL vs local path ---
+        is_remote = is_github_url(repo_input)
+        real_path = None
+        temp_cleanup_path = None
+
+        if is_remote:
+            _, repo_name = extract_repo_info(repo_input)
             source_label = f"remote (github.com/{repo_name})"
         else:
             # --- Handle local paths ---
             is_valid, message = validate_git_repo(repo_input)
             if not is_valid:
                 raise HTTPException(status_code=400, detail=message)
-            real_path = repo_input
             source_label = "local"
 
-        # Cache key: the HEAD commit of the repository
-        commit_hash = get_latest_commit_hash(real_path)
+        # --- Cache key: the HEAD commit of the repository ---
+        # For remotes, discover HEAD cheaply with `git ls-remote` (no clone),
+        # so an UNCHANGED remote repo hits the cache without re-downloading
+        # the entire repository on every request (B6).
+        if is_remote:
+            commit_hash = get_remote_head_hash(repo_input)
+        else:
+            real_path = repo_input
+            commit_hash = get_latest_commit_hash(real_path)
 
         # --- Try the cache first (unless force refresh) ---
         if commit_hash and not request.force_refresh:
@@ -211,6 +231,28 @@ async def analyze_repository(request: AnalysisRequest):
             # Auto-heal: ignore (and implicitly overwrite) stale empty/errored
             # entries so a single bad run can't blank the dashboard forever.
             if cached is not None and _is_valid_cached_payload(cached):
+                # A cache hit is servable WITHOUT a working tree only when the
+                # payload is already complete (has languages + daily_distribution)
+                # and the RAG index is current. Otherwise we need real files
+                # (a clone for remotes) to run migration/re-index below.
+                index_current = cached.get("rag_indexed_commit") == commit_hash
+                payload_complete = (
+                    isinstance(cached.get("languages"), list)
+                    and isinstance(cached.get("daily_distribution"), list)
+                )
+
+                if is_remote and index_current and payload_complete:
+                    cached["_source"] = source_label
+                    cached["_input"] = repo_input
+                    clear_cache_except(repo_input)
+                    return {"cached": True, "data": cached}
+
+                # We need a local working tree for the migrations/re-index below.
+                if real_path is None:
+                    cloned_path, _ = clone_github_repo(repo_input)
+                    temp_cleanup_path = cloned_path
+                    real_path = cloned_path
+
                 # Ensure the cached response has languages and daily_distribution (handles migration for older cache entries)
                 needs_update = False
                 if "daily_distribution" not in cached:
@@ -255,7 +297,15 @@ async def analyze_repository(request: AnalysisRequest):
                 clear_cache_except(repo_input)
                 return {"cached": True, "data": cached}
 
-        # --- Fresh analysis ---
+        # --- Fresh analysis (or a cache miss that still needs real files) ---
+        # If we got here via a remote URL we haven't cloned yet (e.g. a cache
+        # miss, force refresh, or an incomplete cached payload), clone now so
+        # the working tree exists for extraction/indexing.
+        if real_path is None:
+            cloned_path, _ = clone_github_repo(repo_input)
+            temp_cleanup_path = cloned_path
+            real_path = cloned_path
+
         metrics = extract_repo_metrics(real_path)
 
         # A non-empty `_error` key means extraction did not complete (e.g.

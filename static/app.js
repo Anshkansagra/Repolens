@@ -183,10 +183,16 @@ async function copyToClipboard(text, button) {
         ta.select();
         document.execCommand('copy');
         document.body.removeChild(ta);
+        // B9: give the same visual confirmation as the async API path so
+        // older browsers show the "Copied!" feedback too.
         if (button) {
             const original = button.innerHTML;
             button.innerHTML = '<span class="btn-icon">✓</span> Copied!';
-            setTimeout(() => { button.innerHTML = original; }, 1500);
+            button.classList.add('copied');
+            setTimeout(() => {
+                button.innerHTML = original;
+                button.classList.remove('copied');
+            }, 1500);
         }
     }
 }
@@ -268,10 +274,10 @@ function renderTimelineChart(dailyData) {
                     cornerRadius: 6,
                     displayColors: false,
                     callbacks: {
-                        title: function(items) {
+                        title: function (items) {
                             return items[0].label;
                         },
-                        label: function(item) {
+                        label: function (item) {
                             return `${item.raw} commit${item.raw !== 1 ? 's' : ''}`;
                         }
                     }
@@ -398,7 +404,7 @@ function renderChurnChart(churnData) {
                     cornerRadius: 6,
                     displayColors: true,
                     callbacks: {
-                        title: function(items) {
+                        title: function (items) {
                             return items[0].label;
                         },
                     }
@@ -779,7 +785,13 @@ async function handleAnalyzeClick(forceRefresh) {
     }
     setLoading(true, loadingMsg);
 
+    // B7: hard timeout + abort so a slow/hung backend can't leave the UI
+    // stuck in the loading state indefinitely. 90s > backend's 60s git
+    // timeout, giving git-room to finish while still guaranteeing the UI
+    // recovers.
     const startTime = performance.now();
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 90000);
 
     try {
         const response = await fetch('/api/analyze', {
@@ -787,6 +799,7 @@ async function handleAnalyzeClick(forceRefresh) {
             headers: {
                 'Content-Type': 'application/json',
             },
+            signal: controller.signal,
             body: JSON.stringify({
                 repo_path: repoPath.trim(),
                 force_refresh: Boolean(forceRefresh),
@@ -834,10 +847,15 @@ async function handleAnalyzeClick(forceRefresh) {
 
     } catch (error) {
         // Show error in the banner
-        showError(error.message || 'An unexpected error occurred while analyzing the repository.');
+        if (error.name === 'AbortError') {
+            showError('Analysis timed out. The repository may be very large, or the operation took too long.');
+        } else {
+            showError(error.message || 'An unexpected error occurred while analyzing the repository.');
+        }
         setVisible(dashboard, false);
     } finally {
         // Always re-enable the UI
+        clearTimeout(timeoutId);
         setLoading(false);
     }
 }
@@ -1401,6 +1419,18 @@ function renderHistoryDropdown() {
         const item = document.createElement('div');
         item.className = 'history-item';
         item.innerHTML = `<span class="history-icon">📁</span><span class="history-path">${escapeHtml(path)}</span>`;
+        // B8: select on `mousedown` (which fires before the document-level
+        // dismiss handler) instead of `click`, so an item pick is never raced
+        // by the click-outside logic. stopPropagation keeps the mousedown
+        // from bubbling to the document handler and removing the dropdown
+        // mid-pick.
+        item.addEventListener('mousedown', (event) => {
+            event.stopPropagation();
+            repoPathInput.value = path;
+            dropdown.remove();
+            repoPathInput.focus();
+        });
+        // Keyboard-friendly fallback so Enter/space on a focused item still works.
         item.addEventListener('click', () => {
             repoPathInput.value = path;
             dropdown.remove();

@@ -161,6 +161,39 @@ def validate_git_repo(path: str) -> tuple[bool, str]:
     return (True, "Valid")
 
 
+def get_remote_head_hash(url: str, timeout: int = 30) -> str:
+    """
+    Return the HEAD commit SHA for a remote Git URL without cloning it.
+
+    Uses `git ls-remote <url> HEAD`, which only talks to the remote ref
+    advertisement and downloads no object data. This lets the cache layer
+    look up a remote repo's cache key cheaply, instead of re-cloning the
+    whole repository on every analysis just to find what HEAD is
+    (B6: remote repos were re-cloned every call, even on cache hits).
+
+    Args:
+        url (str): GitHub repository URL.
+        timeout (int): Seconds to wait for ls-remote (default 30).
+
+    Returns:
+        str: The HEAD commit SHA, or "" if the remote is unreachable.
+    """
+    try:
+        result = subprocess.run(
+            ["git", "ls-remote", url.strip(), "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+        if result.returncode == 0:
+            lines = result.stdout.splitlines()
+            if lines and "\t" in lines[0]:
+                return lines[0].split("\t")[0].strip()
+    except Exception:  # noqa: BLE001 - caller falls back to a clone
+        pass
+    return ""
+
+
 def get_latest_commit_hash(repo_path: str) -> str:
     """
     Get the full SHA-1 hash of the latest commit (HEAD) in a repository.
