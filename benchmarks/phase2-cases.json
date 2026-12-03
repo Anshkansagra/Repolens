@@ -1,0 +1,302 @@
+[
+  {
+    "repository": "spf13/cobra",
+    "commit": "adbc8813901bba65827259daa8e22ff94ec1f30e",
+    "path": "go.mod",
+    "language": "Go",
+    "question": "Which Go language version is declared in go.mod? Quote the go directive.",
+    "line": 3,
+    "quote": "go 1.15",
+    "readme": "README.md"
+  },
+  {
+    "repository": "spf13/viper",
+    "commit": "528f7416c4b56a4948673984b190bf8713f0c3c4",
+    "path": "go.mod",
+    "language": "Go",
+    "question": "Which Go language version is declared in go.mod? Quote the go directive.",
+    "line": 3,
+    "quote": "go 1.23.0",
+    "readme": "README.md"
+  },
+  {
+    "repository": "gorilla/mux",
+    "commit": "db9d1d0073d27a0a2d9a8c1bc52aa0af4374d265",
+    "path": "go.mod",
+    "language": "Go",
+    "question": "Which Go language version is declared in go.mod? Quote the go directive.",
+    "line": 3,
+    "quote": "go 1.20",
+    "readme": "README.md"
+  },
+  {
+    "repository": "go-chi/chi",
+    "commit": "c64ed7d6635f33a8b2feaff7dcfa55677023ac7d",
+    "path": "go.mod",
+    "language": "Go",
+    "question": "Which Go language version is declared in go.mod? Quote the go directive.",
+    "line": 5,
+    "quote": "go 1.24",
+    "readme": "README.md"
+  },
+  {
+    "repository": "stretchr/testify",
+    "commit": "87a7b9d57689f6579db2da795ab8deeab29cb724",
+    "path": "go.mod",
+    "language": "Go",
+    "question": "Which Go language version is declared in go.mod? Quote the go directive.",
+    "line": 5,
+    "quote": "go 1.17",
+    "readme": "README.md"
+  },
+  {
+    "repository": "BurntSushi/toml",
+    "commit": "d733fc535e4a9f3c454e421a87b90ade5d49bf31",
+    "path": "go.mod",
+    "language": "Go",
+    "question": "Which Go language version is declared in go.mod? Quote the go directive.",
+    "line": 3,
+    "quote": "go 1.21",
+    "readme": "README.md"
+  },
+  {
+    "repository": "expressjs/express",
+    "commit": "43fca52d28a422c8be48fd489cbd4f2d6152bab6",
+    "path": "package.json",
+    "language": "JSON",
+    "question": "What is the npm package name declared in package.json? Quote its name field.",
+    "line": 2,
+    "quote": "  \"name\": \"express\",",
+    "readme": "Readme.md"
+  },
+  {
+    "repository": "axios/axios",
+    "commit": "7c281d8f7a054a5a1527a50cbe444e217599274a",
+    "path": "package.json",
+    "language": "JSON",
+    "question": "What is the npm package name declared in package.json? Quote its name field.",
+    "line": 2,
+    "quote": "  \"name\": \"axios\",",
+    "readme": "README.md"
+  },
+  {
+    "repository": "vercel/ms",
+    "commit": "4ff48cec099f0514c3e9bbca18706c9c21122bfb",
+    "path": "package.json",
+    "language": "JSON",
+    "question": "What is the npm package name declared in package.json? Quote its name field.",
+    "line": 2,
+    "quote": "  \"name\": \"ms\",",
+    "readme": "README.md"
+  },
+  {
+    "repository": "tj/commander.js",
+    "commit": "a5a7dc084d4d2b7932e85ca049c5204e50a2c721",
+    "path": "package.json",
+    "language": "JSON",
+    "question": "What is the npm package name declared in package.json? Quote its name field.",
+    "line": 2,
+    "quote": "  \"name\": \"commander\",",
+    "readme": "Readme.md"
+  },
+  {
+    "repository": "debug-js/debug",
+    "commit": "666dbc50680933bde9e7fde3a6c3241102e8f60b",
+    "path": "package.json",
+    "language": "JSON",
+    "question": "What is the npm package name declared in package.json? Quote its name field.",
+    "line": 2,
+    "quote": "  \"name\": \"debug\",",
+    "readme": "README.md"
+  },
+  {
+    "repository": "BurntSushi/ripgrep",
+    "commit": "3e85c6c148fdce38a99ceeb9d2780dc7b03b4a4f",
+    "path": "Cargo.toml",
+    "language": "TOML",
+    "question": "Which Rust edition does the package declare? Quote the edition assignment in Cargo.toml.",
+    "line": 51,
+    "quote": "edition = \"2024\"",
+    "readme": "README.md"
+  },
+  {
+    "repository": "sharkdp/fd",
+    "commit": "c74413f5015d0f99006592321321e96521e5168b",
+    "path": "Cargo.toml",
+    "language": "TOML",
+    "question": "Which Rust edition does the package declare? Quote the edition assignment in Cargo.toml.",
+    "line": 20,
+    "quote": "edition= \"2024\"",
+    "readme": "README.md"
+  },
+  {
+    "repository": "clap-rs/clap",
+    "commit": "275db34ea9ac56b0f07bba784ab77a535bb492cc",
+    "path": "Cargo.toml",
+    "language": "TOML",
+    "question": "Which Rust edition does the package declare? Quote the edition assignment in Cargo.toml.",
+    "line": 16,
+    "quote": "edition = \"2024\"",
+    "readme": "README.md"
+  },
+  {
+    "repository": "rust-lang/regex",
+    "commit": "fde4946d4a3cb367338a21493ec91ec7106a12b4",
+    "path": "Cargo.toml",
+    "language": "TOML",
+    "question": "Which Rust edition does the package declare? Quote the edition assignment in Cargo.toml.",
+    "line": 17,
+    "quote": "edition = \"2021\"",
+    "readme": "README.md"
+  },
+  {
+    "repository": "dtolnay/anyhow",
+    "commit": "c89c9b82b155f701a20eb4a9d3609ad09df5a62f",
+    "path": "Cargo.toml",
+    "language": "TOML",
+    "question": "Which Rust edition does the package declare? Quote the edition assignment in Cargo.toml.",
+    "line": 8,
+    "quote": "edition = \"2021\"",
+    "readme": "README.md"
+  },
+  {
+    "repository": "dtolnay/thiserror",
+    "commit": "aa7e8161d55acd7792f4e3d1d9b1b3052134dfaf",
+    "path": "Cargo.toml",
+    "language": "TOML",
+    "question": "Which Rust edition does the package declare? Quote the edition assignment in Cargo.toml.",
+    "line": 8,
+    "quote": "edition = \"2021\"",
+    "readme": "README.md"
+  },
+  {
+    "repository": "pallets/flask",
+    "commit": "49943b5a94413a530761350f04e896f76e8d620e",
+    "path": "pyproject.toml",
+    "language": "TOML",
+    "question": "Which Python versions does the project require? Quote the requires-python field.",
+    "line": 22,
+    "quote": "requires-python = \">=3.11\"",
+    "readme": "README.md"
+  },
+  {
+    "repository": "pallets/click",
+    "commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+    "path": "pyproject.toml",
+    "language": "TOML",
+    "question": "Which Python versions does the project require? Quote the requires-python field.",
+    "line": 16,
+    "quote": "requires-python = \">=3.11\"",
+    "readme": "README.md"
+  },
+  {
+    "repository": "psf/requests",
+    "commit": "3c7baaa05ab4aa49cc819ce3a819d260de19c157",
+    "path": "pyproject.toml",
+    "language": "TOML",
+    "question": "Which Python versions does the project require? Quote the requires-python field.",
+    "line": 17,
+    "quote": "requires-python = \">=3.10\"",
+    "readme": "README.md"
+  },
+  {
+    "repository": "encode/httpx",
+    "commit": "e347fb5e93b91f7cf63a575f595f33db8d90fe20",
+    "path": "pyproject.toml",
+    "language": "TOML",
+    "question": "Which Python versions does the project require? Quote the requires-python field.",
+    "line": 9,
+    "quote": "requires-python = \">=3.10\"",
+    "readme": "README.md"
+  },
+  {
+    "repository": "pytest-dev/pytest",
+    "commit": "f0b067d1921ab1fcb96aa484aa9ce0574e1fe8c0",
+    "path": "pyproject.toml",
+    "language": "TOML",
+    "question": "Which Python versions does the project require? Quote the requires-python field.",
+    "line": 27,
+    "quote": "requires-python = \">=3.10\"",
+    "readme": "README.rst"
+  },
+  {
+    "repository": "pallets/jinja",
+    "commit": "5ef70112a1ff19c05324ff889dd30405b1002044",
+    "path": "pyproject.toml",
+    "language": "TOML",
+    "question": "Which Python versions does the project require? Quote the requires-python field.",
+    "line": 19,
+    "quote": "requires-python = \">=3.10\"",
+    "readme": "README.md"
+  },
+  {
+    "repository": "actions/checkout",
+    "commit": "f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a",
+    "path": "action.yml",
+    "language": "YAML",
+    "question": "Which runtime executes this GitHub Action? Quote the using field from action.yml.",
+    "line": 116,
+    "quote": "  using: node24",
+    "readme": "README.md"
+  },
+  {
+    "repository": "actions/setup-python",
+    "commit": "5043d30437de73e5e7500b5c41676e0c30aa54f2",
+    "path": "action.yml",
+    "language": "YAML",
+    "question": "Which runtime executes this GitHub Action? Quote the using field from action.yml.",
+    "line": 48,
+    "quote": "  using: 'node24'",
+    "readme": "README.md"
+  },
+  {
+    "repository": "actions/setup-node",
+    "commit": "387287a7d32bdc8b6ab6db35e67b89becb1ef1b0",
+    "path": "action.yml",
+    "language": "YAML",
+    "question": "Which runtime executes this GitHub Action? Quote the using field from action.yml.",
+    "line": 47,
+    "quote": "  using: 'node24'",
+    "readme": "README.md"
+  },
+  {
+    "repository": "actions/cache",
+    "commit": "3edfce9056124e459a23f683a21433670d47daca",
+    "path": "action.yml",
+    "language": "YAML",
+    "question": "Which runtime executes this GitHub Action? Quote the using field from action.yml.",
+    "line": 41,
+    "quote": "  using: 'node24'",
+    "readme": "README.md"
+  },
+  {
+    "repository": "actions/upload-artifact",
+    "commit": "cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+    "path": "action.yml",
+    "language": "YAML",
+    "question": "Which runtime executes this GitHub Action? Quote the using field from action.yml.",
+    "line": 74,
+    "quote": "  using: 'node24'",
+    "readme": "README.md"
+  },
+  {
+    "repository": "actions/download-artifact",
+    "commit": "9000827ccba6bdab643e8b6fd33ac0654aef8333",
+    "path": "action.yml",
+    "language": "YAML",
+    "question": "Which runtime executes this GitHub Action? Quote the using field from action.yml.",
+    "line": 52,
+    "quote": "  using: 'node24'",
+    "readme": "README.md"
+  },
+  {
+    "repository": "actions/setup-go",
+    "commit": "d8cbb8045d7f43706b9177cceb36c1f91a6644d5",
+    "path": "action.yml",
+    "language": "YAML",
+    "question": "Which runtime executes this GitHub Action? Quote the using field from action.yml.",
+    "line": 48,
+    "quote": "  using: 'node24'",
+    "readme": "README.md"
+  }
+]

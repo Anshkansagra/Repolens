@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RepoLens AI</title><link rel="stylesheet" href="/workspace.css"><script src="/workspace.js" defer></script></head>
+<body><header><a class="brand" href="/">RepoLens</a><nav id="nav" aria-label="Main navigation"></nav></header>
+<main><h1 id="title">RepoLens AI</h1><p role="status" id="status"></p><section id="view" aria-label="Workspace"></section></main>
+<template id="auth"><form><label>Email address<input type="email" name="email" required autocomplete="email"></label>
+<label>Password<input type="password" name="password" required maxlength="256"></label><button></button></form>
+<p><a href="/forgot-password">Forgot password?</a> · <a href="/register">Create an account</a> · <a href="/login">Sign in</a></p></template>
+<template id="recover"><form><label>Email address<input type="email" name="email" autocomplete="email" required></label><button>Send reset link</button></form></template>
+<template id="reset"><form><label>New password (at least 12 characters)<input type="password" name="password" autocomplete="new-password" minlength="12" maxlength="256" required></label><button>Reset password</button></form></template>
+<template id="submission"><form id="lookup"><label>GitHub repository URL<input type="url" name="url" placeholder="https://github.com/owner/repository" required></label><button>Load repository</button></form>
+<p>Public repositories need no GitHub connection. For private repositories, connect GitHub in your profile. GitHub OAuth requests the repo scope, which can grant write access. RepoLens only reads repository data.</p>
+<form id="selection" hidden><h2 id="identity"></h2>
+<label>Branch<input name="branch" list="branches" required></label><datalist id="branches"></datalist>
+<label>Commit SHA (leave empty for branch head)<input name="sha" list="commits" pattern="[0-9a-f]{40}"></label><datalist id="commits"></datalist>
+<p>Ingest supported text source at this commit. Binary, generated, oversized and sensitive files are filtered.</p><button>Start ingestion</button></form></template>
+</body></html>

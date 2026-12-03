@@ -1,0 +1,6 @@
+rules:
+  - id: python-requests-tls-verification-disabled
+    languages: [python]
+    message: Requests TLS certificate verification is disabled.
+    severity: WARNING
+    pattern: requests.$METHOD(..., verify=False, ...)

@@ -1,0 +1,4 @@
+-r requirements-phase2.txt
+langgraph>=0.3.30,<0.4
+
+reportlab>=4,<5

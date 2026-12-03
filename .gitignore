@@ -13,3 +13,6 @@ venv/
 
 # Temp test scripts
 _tmp_*.py
+
+frontend/node_modules/
+static/workspace/dist/

@@ -1,0 +1,138 @@
+x-app: &app
+  build: .
+  environment: &common-env
+    MONGODB_URI: mongodb://repolens:${MONGO_PASSWORD:?set MONGO_PASSWORD}@mongo:27017/repolens?replicaSet=rs0
+    MONGODB_DATABASE: repolens
+    REDIS_URL: redis://redis:6379/0
+    JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+    APP_ORIGIN: ${APP_ORIGIN:-http://localhost:8000}
+    GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+    GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+    GITHUB_TOKEN_KEY: ${GITHUB_TOKEN_KEY:-}
+    SMTP_HOST: ${SMTP_HOST:-}
+    SMTP_PORT: ${SMTP_PORT:-465}
+    SMTP_FROM: ${SMTP_FROM:-}
+    SMTP_USER: ${SMTP_USER:-}
+    SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  init: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  read_only: true
+  tmpfs: [/tmp]
+  mem_limit: 512m
+  cpus: 1
+  depends_on:
+    indexes: {condition: service_completed_successfully}
+    redis: {condition: service_healthy}
+services:
+  mongo-key:
+    image: mongo:7
+    volumes: [mongo-key:/key]
+    entrypoint: [bash, -ec, "if [ ! -s /key/rs ]; then umask 077; openssl rand -base64 756 > /key/rs; fi; chown mongodb:mongodb /key/rs; chmod 400 /key/rs"]
+  mongo:
+    image: mongo:7
+    command: ["mongod","--replSet","rs0","--bind_ip_all","--keyFile","/key/rs"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set MONGO_ROOT_PASSWORD}
+    volumes: [mongo-data:/data/db, mongo-key:/key:ro]
+    depends_on:
+      mongo-key: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD","mongosh","--host","mongo","--quiet","--eval","db.adminCommand({ping:1}).ok || quit(1)"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+  mongo-init:
+    image: mongo:7
+    depends_on:
+      mongo: {condition: service_healthy}
+    environment:
+      ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set MONGO_ROOT_PASSWORD}
+      APP_PASSWORD: ${MONGO_PASSWORD:?set MONGO_PASSWORD}
+    entrypoint: ["mongosh","--host","mongo","--quiet","--eval"]
+    command:
+      - |
+        const admin = db.getSiblingDB("admin");
+        if (!admin.auth("admin", process.env.ROOT_PASSWORD)) quit(1);
+        if (!db.hello().setName) {
+          const init = admin.runCommand({replSetInitiate:{_id:"rs0",members:[{_id:0,host:"mongo:27017"}]}});
+          if (!init.ok && init.codeName !== "AlreadyInitialized") quit(1);
+        }
+        for (let i=0;i<60 && !db.hello().isWritablePrimary;i++) sleep(1000);
+        if (!db.hello().isWritablePrimary) quit(1);
+        const app = db.getSiblingDB("repolens");
+        if (!app.getUser("repolens")) app.createUser({user:"repolens",pwd:process.env.APP_PASSWORD,roles:[{role:"readWrite",db:"repolens"}]});
+  indexes:
+    <<: *app
+    depends_on:
+      mongo-init: {condition: service_completed_successfully}
+    command: ["python","-m","app.store"]
+  sql-import:
+    <<: *app
+    profiles: [import]
+    build:
+      context: .
+      args: {INSTALL_SQL_IMPORT: "1"}
+    environment:
+      <<: *common-env
+      SOURCE_DATABASE_URL: ${SOURCE_DATABASE_URL:-}
+    depends_on:
+      indexes: {condition: service_completed_successfully}
+    command: ["python","-m","app.import_postgres"]
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server","--appendonly","yes"]
+    volumes: [queue:/data]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  ollama:
+    image: ollama/ollama:latest
+    volumes: [ollama-models:/root/.ollama]
+  osv-update:
+    build: .
+    profiles: [maintenance]
+    user: "0:0"
+    volumes: [osv-cache:/cache]
+    environment:
+      OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY: /cache
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        mkdir -p /tmp/advisory-seed
+        echo 'requests==2.32.3' > /tmp/advisory-seed/requirements.txt
+        rc=0
+        osv-scanner scan source --offline --download-offline-databases -r /tmp/advisory-seed >/dev/null || rc=$$?
+        test "$$rc" -le 1
+        chown -R 10001:10001 /cache
+  api:
+    <<: *app
+    environment:
+      <<: *common-env
+      OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY: /var/cache/osv
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:1.5b}
+      OLLAMA_EMBED_MODEL: ${OLLAMA_EMBED_MODEL:-all-minilm}
+    volumes: [osv-cache:/var/cache/osv:ro]
+    ports: ["127.0.0.1:${APP_PORT:-8000}:8000"]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/health',timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+  worker:
+    <<: *app
+    command: ["celery","-A","app.worker:celery","worker","--loglevel=INFO","--concurrency=2"]
+  scheduler:
+    <<: *app
+    command: ["celery","-A","app.worker:celery","beat","--loglevel=INFO","--schedule=/tmp/celerybeat"]
+volumes:
+  mongo-key:
+  mongo-data:
+  queue:
+  ollama-models:
+
+  osv-cache:

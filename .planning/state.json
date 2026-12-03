@@ -1,0 +1,33 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": null,
+  "phases": [
+    {
+      "number": "1",
+      "name": "Authentication, private repository access, GitHub ingestion, storage and progress",
+      "status": "complete"
+    },
+    {
+      "number": "2",
+      "name": "RAG and citations",
+      "status": "in_progress"
+    },
+    {
+      "number": "3",
+      "name": "AI harness and security analysis",
+      "status": "complete"
+    },
+    {
+      "number": "4",
+      "name": "Frontend and code intelligence",
+      "status": "complete"
+    }
+  ],
+  "next": {
+    "command": "/gsd:plan-phase 2",
+    "label": "Continue RAG and citations",
+    "reason": "Phase 3 and Phase 4 verification are recorded. Phase 2 benchmark closeout remains open."
+  },
+  "updated_at": "2026-11-30T16:16:59.977Z"
+}

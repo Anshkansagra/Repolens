@@ -1,0 +1,145 @@
+.studio main {
+  max-width: 86rem;
+  margin: 2rem auto;
+}
+.studio #view {
+  padding: clamp(1rem, 3vw, 2.5rem);
+}
+.commit,
+.stats,
+.studio-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+}
+.commit {
+  justify-content: space-between;
+  color: var(--ink);
+}
+.studio-tabs {
+  margin: 2rem 0;
+  gap: 0.3rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.7rem;
+}
+.studio-tabs button,
+.explorer aside button {
+  background: transparent;
+  color: var(--ink);
+}
+.studio-tabs button[aria-current] {
+  background: var(--sage);
+}
+.stats > div,
+.stats > article {
+  border: 1px solid var(--border);
+  border-radius: 0.8rem;
+  padding: 1rem;
+  flex: 1;
+  min-width: 9rem;
+  background: var(--canvas);
+}
+.stats strong {
+  display: block;
+  font-size: 1.8rem;
+}
+.bars > div {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1fr) 3fr 3rem;
+  align-items: center;
+  gap: 1rem;
+}
+.bars meter {
+  width: 100%;
+  height: 1.3rem;
+}
+.graph {
+  height: 32rem;
+  background: var(--canvas);
+}
+.explorer {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) 3fr;
+  gap: 1rem;
+}
+.explorer > div {
+  min-width: 0;
+}
+.explorer aside {
+  max-height: 34rem;
+  overflow: auto;
+}
+.explorer aside button {
+  display: block;
+  text-align: left;
+}
+.explorer details {
+  padding-left: 0.6rem;
+}
+.source {
+  overflow: auto;
+  height: 28rem;
+  margin: 1rem 0;
+  background: var(--canvas);
+  border: 1px solid var(--border);
+}
+.source > div {
+  display: flex;
+  white-space: pre;
+  min-width: max-content;
+}
+.source button {
+  background: transparent;
+  color: var(--ink);
+  min-width: 3rem;
+  padding: 0.1rem 0.5rem;
+}
+.source .selected {
+  background: var(--sage);
+}
+.studio article {
+  border-top: 1px solid var(--border);
+  padding: 1rem 0;
+}
+.studio article button {
+  margin: 0.2rem;
+}
+.studio table {
+  width: 100%;
+  text-align: left;
+  font-size: 0.9rem;
+}
+.studio td {
+  border-top: 1px solid var(--border);
+  padding: 0.4rem;
+}
+.studio select {
+  padding: 0.55rem;
+  font: inherit;
+  max-width: 100%;
+}
+.studio h2 {
+  font-size: 2rem;
+}
+@media (max-width: 700px) {
+  .explorer {
+    display: block;
+  }
+  .explorer aside {
+    max-height: 13rem;
+  }
+  .studio table {
+    display: block;
+    overflow: auto;
+  }
+  .studio-tabs {
+    gap: 0;
+  }
+}
+
+.analysis-picker {display:flex; align-items:center; gap:.6rem; margin-left:auto; font-size:.9rem}
+.analysis-picker select {width:auto}
+.studio-tabs button:hover,.explorer aside button:hover {background:var(--sage)}
+.commit a {font-weight:700}
+@media(max-width:700px) {.analysis-picker {margin-left:0; flex-basis:100%; margin-top:.5rem}}

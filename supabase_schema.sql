@@ -27,17 +27,19 @@ create index if not exists repo_analysis_commit_hash_idx
 -- update, which means: if this table is ever accessed with the *anon* key
 -- (e.g. that key leaks, or a future client calls Supabase directly), ANY
 -- caller could insert or overwrite ANY row, including rows for repos they
--- don't own -- i.e. cache poisoning. Reads stay open (cached analysis
--- data isn't sensitive), but writes now require the service role.
+-- don't own. Cached analysis and indexed source are service-only.
 -- ------------------------------------------------------------
 alter table public.repo_analysis enable row level security;
 
+drop policy if exists "repo_analysis_read" on public.repo_analysis;
 create policy "repo_analysis_read" on public.repo_analysis
-    for select using (true);
+    for select using (auth.role() = 'service_role');
 
+drop policy if exists "repo_analysis_insert" on public.repo_analysis;
 create policy "repo_analysis_insert" on public.repo_analysis
     for insert with check (auth.role() = 'service_role');
 
+drop policy if exists "repo_analysis_update" on public.repo_analysis;
 create policy "repo_analysis_update" on public.repo_analysis
     for update using (auth.role() = 'service_role')
     with check (auth.role() = 'service_role');
@@ -73,12 +75,15 @@ create index if not exists code_embeddings_embedding_idx
 
 alter table public.code_embeddings enable row level security;
 
+drop policy if exists "code_embeddings_read" on public.code_embeddings;
 create policy "code_embeddings_read" on public.code_embeddings
-    for select using (true);
+    for select using (auth.role() = 'service_role');
 
+drop policy if exists "code_embeddings_insert" on public.code_embeddings;
 create policy "code_embeddings_insert" on public.code_embeddings
     for insert with check (auth.role() = 'service_role');
 
+drop policy if exists "code_embeddings_delete" on public.code_embeddings;
 create policy "code_embeddings_delete" on public.code_embeddings
     for delete using (auth.role() = 'service_role');
 

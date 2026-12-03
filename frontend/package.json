@@ -1,0 +1,22 @@
+{
+  "name": "repolens-workspace",
+  "private": true,
+  "scripts": {
+    "build": "tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "@fontsource/dm-sans": "^5.3.0",
+    "@fontsource/dm-serif-text": "^5.3.0",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@xyflow/react": "^12",
+    "highlight.js": "^11",
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "~5.9.3",
+    "vite": "^7"
+  }
+}

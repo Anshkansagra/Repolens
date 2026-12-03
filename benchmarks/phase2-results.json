@@ -1,0 +1,369 @@
+{
+  "chat_model": "qwen2.5:1.5b",
+  "embedding_model": "all-minilm",
+  "cases": 30,
+  "elapsed_seconds": 602.0,
+  "recall_at_5": 1.0,
+  "precision_at_5": 0.2,
+  "exact_answer_accuracy": 0.16666666666666666,
+  "citation_accuracy": 0.41379310344827586,
+  "details": [
+    {
+      "repository": "spf13/cobra",
+      "retrieved": 4,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 1,
+      "exact_answer": false,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/spf13/cobra/blob/adbc8813901bba65827259daa8e22ff94ec1f30e/go.mod#L3-L4"
+      ]
+    },
+    {
+      "repository": "spf13/viper",
+      "retrieved": 4,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 1,
+      "exact_answer": true,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/spf13/viper/blob/528f7416c4b56a4948673984b190bf8713f0c3c4/go.mod#L3-L3"
+      ]
+    },
+    {
+      "repository": "gorilla/mux",
+      "retrieved": 4,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 0,
+      "exact_answer": false,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/gorilla/mux/blob/db9d1d0073d27a0a2d9a8c1bc52aa0af4374d265/go.mod#L1-L1"
+      ]
+    },
+    {
+      "repository": "go-chi/chi",
+      "retrieved": 3,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 0,
+      "exact_answer": false,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/go-chi/chi/blob/c64ed7d6635f33a8b2feaff7dcfa55677023ac7d/go.mod#L1-L1"
+      ]
+    },
+    {
+      "repository": "stretchr/testify",
+      "retrieved": 4,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 0,
+      "exact_answer": false,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/stretchr/testify/blob/87a7b9d57689f6579db2da795ab8deeab29cb724/go.mod#L3-L4"
+      ]
+    },
+    {
+      "repository": "BurntSushi/toml",
+      "retrieved": 3,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 0,
+      "exact_answer": false,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/BurntSushi/toml/blob/d733fc535e4a9f3c454e421a87b90ade5d49bf31/go.mod#L1-L1"
+      ]
+    },
+    {
+      "repository": "expressjs/express",
+      "retrieved": 5,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 0,
+      "exact_answer": false,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/expressjs/express/blob/43fca52d28a422c8be48fd489cbd4f2d6152bab6/package.json#L1-L1"
+      ]
+    },
+    {
+      "repository": "axios/axios",
+      "retrieved": 3,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 0,
+      "exact_answer": false,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/axios/axios/blob/7c281d8f7a054a5a1527a50cbe444e217599274a/package.json#L43-L43"
+      ]
+    },
+    {
+      "repository": "vercel/ms",
+      "retrieved": 4,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 1,
+      "exact_answer": true,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/vercel/ms/blob/4ff48cec099f0514c3e9bbca18706c9c21122bfb/package.json#L2-L2"
+      ]
+    },
+    {
+      "repository": "tj/commander.js",
+      "retrieved": 5,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 0,
+      "exact_answer": false,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/tj/commander.js/blob/a5a7dc084d4d2b7932e85ca049c5204e50a2c721/package.json#L31-L33"
+      ]
+    },
+    {
+      "repository": "debug-js/debug",
+      "retrieved": 4,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 0,
+      "exact_answer": false,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/debug-js/debug/blob/666dbc50680933bde9e7fde3a6c3241102e8f60b/package.json#L4-L4"
+      ]
+    },
+    {
+      "repository": "BurntSushi/ripgrep",
+      "retrieved": 4,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 1,
+      "exact_answer": true,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/BurntSushi/ripgrep/blob/3e85c6c148fdce38a99ceeb9d2780dc7b03b4a4f/Cargo.toml#L51-L51"
+      ]
+    },
+    {
+      "repository": "sharkdp/fd",
+      "retrieved": 3,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 0,
+      "exact_answer": false,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/sharkdp/fd/blob/c74413f5015d0f99006592321321e96521e5168b/Cargo.toml#L1-L12"
+      ]
+    },
+    {
+      "repository": "clap-rs/clap",
+      "retrieved": 4,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 0,
+      "exact_answer": false,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/clap-rs/clap/blob/275db34ea9ac56b0f07bba784ab77a535bb492cc/Cargo.toml#L13-L13"
+      ]
+    },
+    {
+      "repository": "rust-lang/regex",
+      "retrieved": 5,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 0,
+      "exact_answer": false,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/rust-lang/regex/blob/fde4946d4a3cb367338a21493ec91ec7106a12b4/Cargo.toml#L25-L25"
+      ]
+    },
+    {
+      "repository": "dtolnay/anyhow",
+      "retrieved": 4,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 1,
+      "exact_answer": true,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/dtolnay/anyhow/blob/c89c9b82b155f701a20eb4a9d3609ad09df5a62f/Cargo.toml#L8-L8"
+      ]
+    },
+    {
+      "repository": "dtolnay/thiserror",
+      "retrieved": 5,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 0,
+      "exact_answer": false,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/dtolnay/thiserror/blob/aa7e8161d55acd7792f4e3d1d9b1b3052134dfaf/Cargo.toml#L7-L7"
+      ]
+    },
+    {
+      "repository": "pallets/flask",
+      "retrieved": 4,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 1,
+      "exact_answer": false,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/pallets/flask/blob/49943b5a94413a530761350f04e896f76e8d620e/pyproject.toml#L22-L23"
+      ]
+    },
+    {
+      "repository": "pallets/click",
+      "retrieved": 4,
+      "relevant": 1,
+      "citations": 0,
+      "relevant_citations": 0,
+      "exact_answer": false,
+      "provider_error": null,
+      "returned_citations": []
+    },
+    {
+      "repository": "psf/requests",
+      "retrieved": 5,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 1,
+      "exact_answer": true,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/psf/requests/blob/3c7baaa05ab4aa49cc819ce3a819d260de19c157/pyproject.toml#L17-L17"
+      ]
+    },
+    {
+      "repository": "encode/httpx",
+      "retrieved": 5,
+      "relevant": 1,
+      "citations": 2,
+      "relevant_citations": 1,
+      "exact_answer": false,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/encode/httpx/blob/e347fb5e93b91f7cf63a575f595f33db8d90fe20/pyproject.toml#L9-L10",
+        "https://github.com/encode/httpx/blob/e347fb5e93b91f7cf63a575f595f33db8d90fe20/pyproject.toml#L65-L65"
+      ]
+    },
+    {
+      "repository": "pytest-dev/pytest",
+      "retrieved": 5,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 0,
+      "exact_answer": false,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/pytest-dev/pytest/blob/f0b067d1921ab1fcb96aa484aa9ce0574e1fe8c0/pyproject.toml#L5-L5"
+      ]
+    },
+    {
+      "repository": "pallets/jinja",
+      "retrieved": 4,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 0,
+      "exact_answer": false,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/pallets/jinja/blob/5ef70112a1ff19c05324ff889dd30405b1002044/pyproject.toml#L15-L15"
+      ]
+    },
+    {
+      "repository": "actions/checkout",
+      "retrieved": 5,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 1,
+      "exact_answer": false,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/actions/checkout/blob/f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a/action.yml#L110-L116"
+      ]
+    },
+    {
+      "repository": "actions/setup-python",
+      "retrieved": 5,
+      "relevant": 1,
+      "citations": 0,
+      "relevant_citations": 0,
+      "exact_answer": false,
+      "provider_error": null,
+      "returned_citations": []
+    },
+    {
+      "repository": "actions/setup-node",
+      "retrieved": 5,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 1,
+      "exact_answer": false,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/actions/setup-node/blob/387287a7d32bdc8b6ab6db35e67b89becb1ef1b0/action.yml#L47-L50"
+      ]
+    },
+    {
+      "repository": "actions/cache",
+      "retrieved": 4,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 0,
+      "exact_answer": false,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/actions/cache/blob/3edfce9056124e459a23f683a21433670d47daca/action.yml#L1-L2"
+      ]
+    },
+    {
+      "repository": "actions/upload-artifact",
+      "retrieved": 4,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 1,
+      "exact_answer": false,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/actions/upload-artifact/blob/cf430e030ddbb5b0abf93d22962f4752f3646cd9/action.yml#L74-L75"
+      ]
+    },
+    {
+      "repository": "actions/download-artifact",
+      "retrieved": 5,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 0,
+      "exact_answer": false,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/actions/download-artifact/blob/9000827ccba6bdab643e8b6fd33ac0654aef8333/action.yml#L47-L47"
+      ]
+    },
+    {
+      "repository": "actions/setup-go",
+      "retrieved": 5,
+      "relevant": 1,
+      "citations": 1,
+      "relevant_citations": 1,
+      "exact_answer": false,
+      "provider_error": null,
+      "returned_citations": [
+        "https://github.com/actions/setup-go/blob/d8cbb8045d7f43706b9177cceb36c1f91a6644d5/action.yml#L48-L50"
+      ]
+    }
+  ]
+}

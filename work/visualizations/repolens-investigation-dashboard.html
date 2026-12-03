@@ -1,0 +1,98 @@
+<style>
+#rl-invest{--ink:#202e28;--pine:#174839;--sub:#53655b;--line:#cfd8cc;--paper:#faf8f2;color-scheme:light;background:var(--paper);color:var(--ink);font:15px/1.5 "DM Sans","Segoe UI",sans-serif}
+#rl-invest *{box-sizing:border-box}
+#rl-invest header{background:#183c31;color:#fffdf5;display:flex;align-items:center;gap:24px;padding:14px clamp(16px,4vw,38px);padding-right:80px;flex-wrap:wrap}
+#rl-invest .word{display:flex;align-items:center;gap:8px;font-size:21px;font-weight:650;letter-spacing:-.06em}
+#rl-invest .word svg{height:20px;width:20px}
+#rl-invest header small{color:#cfdfd2;border-left:1px solid #698579;padding-left:20px}
+#rl-invest main{padding:clamp(18px,3vw,34px)}
+#rl-invest h1,#rl-invest h2,#rl-invest h3{margin:0;color:var(--ink);letter-spacing:-.04em}
+#rl-invest h1{font:400 clamp(31px,4vw,46px)/1.08 Georgia,serif;margin-bottom:20px}
+#rl-invest h2{font:400 clamp(24px,3.1vw,36px)/1.12 Georgia,serif;max-width:19ch}
+#rl-invest .feature{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;background:#e4ecdf;border:1px solid #c9d6c4;border-radius:12px;padding:clamp(16px,3vw,30px);gap:clamp(14px,3vw,32px)}
+#rl-invest .hint{color:var(--sub);font-size:13px;margin:0 0 8px}
+#rl-invest .desc{max-width:43ch;margin:12px 0;color:#3d5145}
+#rl-invest code,#rl-invest .path{font-family:"IBM Plex Mono",Consolas,monospace;font-size:13px}
+#rl-invest .editor{background:#203a31;color:#f3f6ec;border-radius:8px;padding:14px 16px;min-width:0}
+#rl-invest .source-path{display:flex;gap:7px;align-items:center;border-bottom:1px solid #466051;padding-bottom:10px;margin-bottom:12px}
+#rl-invest .source-path svg{width:16px;height:16px}
+#rl-invest .line{display:grid;grid-template-columns:3ch 1fr;gap:9px;margin:5px 0;align-items:baseline}
+#rl-invest .line span{font:12px Consolas,monospace;color:#aec9b3}
+#rl-invest .line code{background:transparent;color:inherit;white-space:pre-wrap;overflow-wrap:anywhere;padding:0}
+#rl-invest summary{list-style:none;display:inline-flex;align-items:center;gap:7px;background:var(--pine);color:#fffdf3;border-radius:6px;padding:8px 13px;font-weight:550}
+#rl-invest summary::-webkit-details-marker{display:none}
+#rl-invest details p{margin:12px 0 0;max-width:45ch}
+#rl-invest .list-head{display:flex;justify-content:space-between;align-items:baseline;margin:26px 0 8px}
+#rl-invest .list-head h3{font:400 23px Georgia,serif}
+#rl-invest .rows{border-top:1px solid var(--line)}
+#rl-invest .row{display:grid;grid-template-columns:1.1fr 1.6fr auto;align-items:center;gap:12px;padding:13px 4px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);width:100%;font:inherit;text-align:left}
+#rl-invest .row[aria-pressed="true"]{color:var(--pine);background:#edf1e8}
+#rl-invest .row:hover{background:#e8ede2}
+#rl-invest .row .name{display:flex;align-items:center;gap:9px;font-weight:600}
+#rl-invest .row svg{width:16px;height:16px}
+#rl-invest .row .path{color:var(--sub)}
+@media(max-width:630px){#rl-invest .feature{grid-template-columns:1fr}#rl-invest .row{grid-template-columns:minmax(0,1fr) auto;gap:3px}#rl-invest .row .path{grid-column:1}#rl-invest .row>svg{grid-column:2;grid-row:1/3}#rl-invest header{gap:10px}#rl-invest header small{padding-left:10px}}
+@media(pointer:coarse){#rl-invest summary,#rl-invest .row{min-height:44px}}
+</style>
+<div id="rl-invest" aria-label="Developer dashboard concept">
+  <header><span class="word"><i data-lucide="layers" aria-hidden="true"></i>RepoLens</span><small>Personal workspace</small></header>
+  <main>
+    <h1>Investigations</h1>
+    <section class="feature" aria-live="polite">
+      <div>
+        <p class="hint">Repository · <span data-repo>RepoLens</span></p>
+        <h2 data-question>How does the dashboard reach the browser?</h2>
+        <p class="desc" data-desc>Trace the dashboard URL from its FastAPI route to the HTML response.</p>
+        <details><summary class="cursor-interaction">Resume walkthrough <span aria-hidden="true">↗</span></summary><p data-answer>The dashboard shares a handler with several pages. FastAPI registers the route in app/main.py at lines 105–106. The handler at lines 101–102 returns the workspace HTML.</p></details>
+      </div>
+      <div class="editor"><div class="source-path"><i data-lucide="file-code" aria-hidden="true"></i><span class="path" data-path>app/main.py</span></div>
+        <div class="lines"><div class="line"><span>101</span><code>def page():</code></div><div class="line"><span>102</span><code>    return FileResponse(assets / "index.html")</code></div></div>
+      </div>
+    </section>
+    <div class="list-head"><h3>Recent investigations</h3></div>
+    <div class="rows">
+      <button class="row cursor-interaction" data-index="0" aria-pressed="true"><span class="name"><i data-lucide="folder-git-2" aria-hidden="true"></i>RepoLens</span><span class="path">Dashboard request · app/main.py</span><i data-lucide="chevron-right" aria-hidden="true"></i></button>
+      <button class="row cursor-interaction" data-index="1" aria-pressed="false"><span class="name"><i data-lucide="folder-git-2" aria-hidden="true"></i>RepoLens</span><span class="path">API health check · app/main.py</span><i data-lucide="chevron-right" aria-hidden="true"></i></button>
+      <button class="row cursor-interaction" data-index="2" aria-pressed="false"><span class="name"><i data-lucide="folder-git-2" aria-hidden="true"></i>octocat / Hello-World</span><span class="path">README greeting · README</span><i data-lucide="chevron-right" aria-hidden="true"></i></button>
+    </div>
+  </main>
+</div>
+<script>
+(() => {
+  const root = document.getElementById("rl-invest");
+  const get = selector => root.querySelector(selector);
+  const buttons = [...root.querySelectorAll("[data-index]")];
+  const details = get("details");
+  const samples = [
+    {name:"RepoLens", question:"How does the dashboard reach the browser?", desc:"Trace the dashboard URL from its FastAPI route to the HTML response.", answer:get("[data-answer]").textContent, file:"app/main.py", first:101, lines:["def page():",'    return FileResponse(assets / "index.html")']},
+    {name:"RepoLens", question:"How can I tell if the API is responding?", desc:"Follow the health endpoint to the response the service sends.", answer:"A GET request to /health calls health(). The handler returns a JSON object with the status set to healthy.", file:"app/main.py", first:86, lines:['@app.get("/health")',"def health():",'    return {"status": "healthy"}']},
+    {name:"octocat / Hello-World", question:"What greeting is in the README?", desc:"Check the greeting against the first line of the repository README.", answer:"The README contains the words Hello World followed by an exclamation mark.", file:"README", first:1, lines:["Hello World!"]}
+  ];
+  let current = 0;
+  function show(index, open) {
+    current = Number.isInteger(index) && samples[index] ? index : 0;
+    const item = samples[current];
+    get("[data-repo]").textContent = item.name;
+    get("[data-question]").textContent = item.question;
+    get("[data-desc]").textContent = item.desc;
+    get("[data-answer]").textContent = item.answer;
+    get("[data-path]").textContent = item.file;
+    get(".lines").replaceChildren(...item.lines.map((text,i) => {
+      const row = document.createElement("div"), number = document.createElement("span"), code = document.createElement("code");
+      row.className = "line"; number.textContent = String(item.first+i); code.textContent = text; row.append(number,code); return row;
+    }));
+    buttons.forEach((button,i) => button.setAttribute("aria-pressed",String(i === current)));
+    details.open = open === true;
+  }
+  function save() {window.openai?.setWidgetState?.({modelContent:null,privateContent:{index:current,open:details.open}})?.catch(() => {});}
+  function restore(state) {if (state?.privateContent) show(state.privateContent.index,state.privateContent.open);}
+  buttons.forEach((button,i) => button.addEventListener("click",() => {show(i,false); save();}));
+  get("summary").addEventListener("click",() => setTimeout(save,0));
+  restore(window.openai?.widgetState);
+  window.addEventListener("openai:set_globals",e => restore(e.detail?.globals?.widgetState));
+  if (globalThis.Tweak) {
+    const state = {action:"#174839"};
+    new Tweak({container:root,onChange:() => root.style.setProperty("--pine",state.action)}).addColorPicker(state,"action",{label:"Action color",reference:"--pine"});
+  }
+})();
+</script>

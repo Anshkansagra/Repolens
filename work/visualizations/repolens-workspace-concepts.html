@@ -1,0 +1,105 @@
+<style>
+#rl-remix .product{--bg:light-dark(#f8f9fb,#141923);--paper:light-dark(#ffffff,#1c2330);--ink:light-dark(#192332,#edf1f9);--hint:light-dark(#536174,#b5c2d4);--edge:light-dark(#d9dfe8,#414c5d);--active:light-dark(#3947b0,#b8c0ff);--wash:light-dark(#eceefe,#292e49);background:var(--bg);color:var(--ink);font:400 15px/1.5 Inter,"Segoe UI",sans-serif;min-height:430px;overflow-wrap:anywhere}
+#rl-remix .product *{box-sizing:border-box}
+#rl-remix .chrome{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:14px 20px;border-bottom:1px solid var(--edge);background:var(--paper)}
+#rl-remix .brand{display:flex;gap:8px;align-items:center;margin-right:14px;font-weight:650;letter-spacing:-.035em}
+#rl-remix .subtle{color:var(--hint);font-size:13px}
+#rl-remix .layout{display:grid;grid-template-columns:minmax(132px,20%) minmax(0,1fr);min-height:370px}
+#rl-remix .rail{background:var(--paper);border-right:1px solid var(--edge);padding:22px 12px}
+#rl-remix .rail p{color:var(--hint);font-size:12px;margin:0 6px 10px}
+#rl-remix .product button,#rl-remix .product summary{font:inherit;text-align:left}
+#rl-remix .rail button{display:flex;width:100%;align-items:center;gap:8px;color:var(--hint);background:transparent;border:0;border-radius:5px;padding:9px 8px}
+#rl-remix .rail button[aria-pressed=true]{background:var(--wash);color:var(--active)}
+#rl-remix .rail svg,#rl-remix .brand svg{width:16px;height:16px;flex:none}
+#rl-remix .body{padding:clamp(15px,3vw,32px)}
+#rl-remix h2{font:600 clamp(22px,3vw,30px)/1.14 Inter,"Segoe UI",sans-serif;letter-spacing:-.04em;margin:5px 0 18px;color:var(--ink)}
+#rl-remix .editor{background:var(--paper);border:1px solid var(--edge);border-radius:8px;overflow:hidden}
+#rl-remix .file{padding:10px 14px;border-bottom:1px solid var(--edge);font:13px/1.5 "IBM Plex Mono",Consolas,monospace;color:var(--hint)}
+#rl-remix .line{display:grid;grid-template-columns:3ch 1fr;gap:8px;padding:4px 12px;font:13px/1.5 "IBM Plex Mono",Consolas,monospace}
+#rl-remix .line em{color:var(--hint);font-style:normal;text-align:right}
+#rl-remix .line code{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;color:inherit;background:transparent;padding:0}
+#rl-remix .match{background:var(--wash);box-shadow:inset 3px 0 var(--active)}
+#rl-remix .note{margin:16px 0 0;color:var(--hint)}
+#rl-remix .tour{--bg:light-dark(#f5f3ef,#1b1b18);--paper:light-dark(#fffcf5,#242420);--active:light-dark(#165b59,#a1d6cc);--wash:light-dark(#e4eeea,#273932);--ink:light-dark(#242729,#f5f0e5);--edge:light-dark(#dcd9cf,#46453f)}
+#rl-remix .tour .chrome{background:var(--paper)}
+#rl-remix .reading{max-width:720px;margin:auto;padding:clamp(20px,4vw,38px) clamp(15px,4vw,35px)}
+#rl-remix .reading h2{font:400 clamp(26px,4vw,38px)/1.12 "Source Serif 4",Georgia,serif;margin:8px 0 6px}
+#rl-remix .reading p{margin:10px 0 14px;max-width:60ch}
+#rl-remix .tour details{border-top:1px solid var(--edge);padding:0 0 8px}
+#rl-remix .tour summary{color:var(--active);padding:12px 0}
+#rl-remix .tour .file{border:0;padding-left:12px}
+@media(max-width:570px){#rl-remix .layout{grid-template-columns:1fr}#rl-remix .rail{border:0;border-bottom:1px solid var(--edge);padding:8px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:4px}#rl-remix .rail p{margin:4px}#rl-remix .rail button{width:auto}#rl-remix .product{min-height:500px}#rl-remix .chrome{padding-right:75px}}
+@media(pointer:coarse){#rl-remix button,#rl-remix summary{min-height:44px}}
+</style>
+<div class="viz-carousel" id="rl-remix" aria-label="RepoLens workspace concepts">
+  <section data-variant="Code workbench">
+    <div class="product bench" aria-label="Code workbench appearance">
+      <div class="chrome"><span class="brand"><i data-lucide="layers" aria-hidden="true"></i>RepoLens</span><span class="subtle">Repositories / RepoLens</span></div>
+      <div class="layout">
+        <nav class="rail" aria-label="Jump to source"><p>In this answer</p>
+          <button class="cursor-interaction" type="button" data-jump="handler" aria-pressed="true"><i data-lucide="code" aria-hidden="true"></i>Page handler</button>
+          <button class="cursor-interaction" type="button" data-jump="route" aria-pressed="false"><i data-lucide="route" aria-hidden="true"></i>Route registration</button>
+        </nav>
+        <div class="body"><span class="subtle">Source explorer</span><h2>How is the dashboard served?</h2>
+          <div class="editor"><div class="file">app/main.py</div>
+            <div class="line match" data-range="handler"><em>101</em><code>def page():</code></div>
+            <div class="line match" data-range="handler"><em>102</em><code>    return FileResponse(assets / "index.html")</code></div>
+            <div class="line"><em>⋮</em><code></code></div>
+            <div class="line" data-range="route"><em>105</em><code>for path in ("/", "/login", "/register", "/forgot-password", "/dashboard", "/compare", "/analyze", "/profile"):</code></div>
+            <div class="line" data-range="route"><em>106</em><code>    app.add_api_route(path, page, methods=["GET"], include_in_schema=False)</code></div>
+          </div>
+          <p class="note" aria-live="polite">The page handler sends the workspace HTML to the browser.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section data-variant="Guided walkthrough" hidden>
+    <div class="product tour" aria-label="Guided walkthrough appearance">
+      <div class="chrome"><span class="brand"><i data-lucide="book-open" aria-hidden="true"></i>RepoLens</span><span class="subtle">Repositories / RepoLens</span></div>
+      <div class="reading"><span class="subtle">Repository guide · Web interface</span><h2>How is the dashboard served?</h2>
+        <p>A visit to <code>/dashboard</code> goes through two pieces of Python code. One connects the URL to a handler. The other sends the workspace HTML back to the browser.</p>
+        <details><summary class="cursor-interaction">Where the dashboard URL is registered</summary>
+          <div class="editor"><div class="file">app/main.py · lines 105–106</div><div class="line"><em>105</em><code>for path in ("/", "/login", "/register", "/forgot-password", "/dashboard", "/compare", "/analyze", "/profile"):</code></div><div class="line"><em>106</em><code>    app.add_api_route(path, page, methods=["GET"], include_in_schema=False)</code></div></div>
+        </details>
+        <details><summary class="cursor-interaction">What the browser receives</summary>
+          <div class="editor"><div class="file">app/main.py · lines 101–102</div><div class="line"><em>101</em><code>def page():</code></div><div class="line"><em>102</em><code>    return FileResponse(assets / "index.html")</code></div></div>
+        </details>
+      </div>
+    </div>
+  </section>
+</div>
+<script>
+(() => {
+  const root = document.getElementById("rl-remix");
+  const jumps = [...root.querySelectorAll("[data-jump]")];
+  const disclosures = [...root.querySelectorAll("details")];
+  let selected = "handler";
+  function select(key) {
+    selected = key === "route" ? "route" : "handler";
+    jumps.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.jump === selected)));
+    root.querySelectorAll("[data-range]").forEach(line => line.classList.toggle("match", line.dataset.range === selected));
+    root.querySelector(".note").textContent = selected === "handler" ? "The page handler sends the workspace HTML to the browser." : "FastAPI sends GET requests for /dashboard to the page handler.";
+  }
+  function save() {
+    window.openai?.setWidgetState?.({modelContent:null, privateContent:{selected, open:disclosures.map(d => d.open)}})?.catch(() => {});
+  }
+  function restore(state) {
+    const data = state?.privateContent;
+    if (!data) return;
+    select(data.selected);
+    disclosures.forEach((d,i) => { d.open = data.open?.[i] === true; });
+  }
+  jumps.forEach(b => b.addEventListener("click", () => {select(b.dataset.jump); save();}));
+  disclosures.forEach(d => d.querySelector("summary").addEventListener("click", () => setTimeout(save,0)));
+  restore(window.openai?.widgetState);
+  window.addEventListener("openai:set_globals", e => restore(e.detail?.globals?.widgetState));
+  if (globalThis.Tweak) {
+    for (const product of root.querySelectorAll(".product")) {
+      const state = {spacing:product.classList.contains("bench") ? 26 : 34};
+      const content = product.querySelector(".body, .reading");
+      const tweaks = new Tweak({container:product,onChange:() => {content.style.padding = state.spacing + "px";}});
+      tweaks.addSlider(state,"spacing",{label:"Reading space",min:12,max:38,step:2,unit:"px"});
+    }
+  }
+})();
+</script>
