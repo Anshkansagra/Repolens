@@ -48,12 +48,13 @@ class JobOut(BaseModel):
     processed: int
     total: int
     error: str | None
+    retry_at: int | None = None
     created_at: int
     updated_at: int
 
 
 def describe(db, job):
-    return JobOut(id=job["_id"], **{key: job[key] for key in JobOut.model_fields if key != "id"})
+    return JobOut(id=job["_id"], **job)
 
 
 def owned(db, repo_id, user):
@@ -73,6 +74,29 @@ def job_for(db, job_id, user):
 def provider(user):
     limit("github:" + user.id, 240, 300)
     return GitHub(github_token(user))
+
+
+@router.get("/search/history", response_model=list[str])
+def search_history(user=Depends(current_user)):
+    return [entry["query"] for entry in getattr(user, "recent_searches", [])]
+
+
+@router.get("/search/repositories")
+def search_projects(q: str = Query(min_length=1, max_length=160), db: Database = Depends(session), user=Depends(current_user)):
+    query = " ".join(q.split())
+    results = provider(user).search_projects(query, MAX_REPO_KB)
+    entry = {"query": query, "key": query.casefold()}
+    # Update atomically so concurrent searches from different tabs both appear.
+    older = {"$filter": {
+        "input": {"$ifNull": ["$recent_searches", []]}, "as": "previous",
+        "cond": {"$ne": ["$$previous.key", {"$literal": entry["key"]}]},
+    }}
+    recent = {"$slice": [{"$concatArrays": [{"$literal": [entry]}, older]}, 10]}
+    saved = db.users.find_one_and_update(
+        {"_id": user.id}, [{"$set": {"recent_searches": recent}}],
+        projection={"recent_searches": 1}, return_document=ReturnDocument.AFTER,
+    )
+    return {**results, "recent_searches": [item["query"] for item in saved["recent_searches"]]}
 
 
 @router.post("/repositories", response_model=RepoOut, status_code=201)
@@ -143,7 +167,8 @@ def investigations(db: Database = Depends(session), user=Depends(current_user)):
         cite = next(iter(turn["citations"]), None)
         rows.append(dict(repository=verified[repo_id], repository_id=repo_id, version_id=turn["version_id"],
                          turn_id=str(turn["_id"]), question=turn["question"], commit_sha=turn["commit_sha"],
-                         file=cite["file_path"] if cite else None, excerpt=cite["text"][:360] if cite else None))
+                         file=cite["file_path"] if cite else None, start_line=cite.get("start_line") if cite else None,
+                         excerpt=cite["text"][:360] if cite else None))
     return rows
 
 
@@ -165,6 +190,7 @@ def remove(repo_id: UUID, db: Database = Depends(session), user=Depends(current_
         db.chat_turns.delete_many(scope, session=tx)
         db.agent_runs.delete_many(scope, session=tx)
         db.analysis_jobs.delete_many({"repository_id": repo.id}, session=tx)
+        db.ingestion_checkpoints.delete_many({"repository_id": repo.id}, session=tx)
         db.repository_versions.delete_many({"repository_id": repo.id}, session=tx)
         audit(db, user.id, "repository_deleted", repo.id, tx)
 
@@ -207,6 +233,24 @@ def analyze(
     verify_repository(api, repo)
     branch = data.branch or repo.default_branch
     sha, tree = api.resolve(repo, branch, data.commit_sha)
+    return queue_snapshot(db, user, repo, branch, sha, tree, response)
+
+
+@router.post("/analysis-jobs/{job_id}/retry", response_model=JobOut, status_code=202)
+def retry_job(job_id: UUID, response: Response, db: Database = Depends(session), user=Depends(current_user)):
+    previous = job_for(db, job_id, user)
+    if previous["status"] not in {"failed", "cancelled"}:
+        raise HTTPException(409, "Only a stopped job can be retried.")
+    limit("analyze:" + user.id, 30, 3600)
+    repo = owned(db, previous["repository_id"], user)
+    version = db.repository_versions.find_one({"_id": previous["version_id"], "repository_id": repo.id})
+    if not version:
+        raise HTTPException(404, "Repository version not found.")
+    # Retry the previously resolved commit. The worker rechecks upstream access before reading files.
+    return queue_snapshot(db, user, repo, previous["branch"], version["commit_sha"], version["tree_sha"], response)
+
+
+def queue_snapshot(db, user, repo, branch, sha, tree, response):
 
     def queue(tx):
         # Serialize submissions and deletion of this repository across API replicas.
@@ -301,6 +345,7 @@ def cancel(job_id: UUID, db: Database = Depends(session), user=Depends(current_u
             session=tx,
         )
         if changed.modified_count:
+            db.ingestion_checkpoints.delete_one({"_id": job["_id"]}, session=tx)
             db.repository_versions.update_one(
                 {"_id": job["version_id"]}, {"$set": {"status": "cancelled"}}, session=tx
             )

@@ -5,8 +5,8 @@ from celery import Celery
 from kombu.exceptions import OperationalError
 
 from .config import setting
-from .ingestion import LEASE_SECONDS, run_job
-from .store import database, now
+from .ingestion import run_job, runnable_jobs
+from .store import database
 
 celery = Celery("repolens", broker=os.getenv("REDIS_URL"))
 celery.conf.update(
@@ -37,8 +37,5 @@ def dispatch(job_id):
 
 @celery.task(name="repolens.recover")
 def recover():
-    query = {
-        "$or": [{"status": "queued"}, {"status": "running", "updated_at": {"$lt": now() - LEASE_SECONDS}}]
-    }
-    for job in database().analysis_jobs.find(query, {"_id": 1}).sort("updated_at", 1).limit(500):
+    for job in database().analysis_jobs.find(runnable_jobs(), {"_id": 1}).sort("updated_at", 1).limit(500):
         dispatch(job["_id"])

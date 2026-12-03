@@ -90,7 +90,7 @@ def health():
 
 @app.get("/workspace.js", include_in_schema=False)
 def javascript():
-    return FileResponse(assets / "workspace.js", media_type="text/javascript")
+    return FileResponse(assets / "workspace.js", media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/workspace.css", include_in_schema=False)
@@ -99,10 +99,10 @@ def stylesheet():
 
 
 def page():
-    return FileResponse(assets / "index.html")
+    return FileResponse(assets / "index.html", headers={"Cache-Control": "no-cache"})
 
 
-for path in ("/", "/login", "/register", "/forgot-password", "/dashboard", "/compare", "/analyze", "/profile"):
+for path in ("/", "/login", "/register", "/forgot-password", "/dashboard", "/analyze", "/search", "/compare", "/profile"):
     app.add_api_route(path, page, methods=["GET"], include_in_schema=False)
 
 

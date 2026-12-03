@@ -1,17 +1,52 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RepoLens AI</title><link rel="stylesheet" href="/workspace.css"><script src="/workspace.js" defer></script></head>
-<body><header><a class="brand" href="/">RepoLens</a><nav id="nav" aria-label="Main navigation"></nav></header>
-<main><h1 id="title">RepoLens AI</h1><p role="status" id="status"></p><section id="view" aria-label="Workspace"></section></main>
+<title>RepoLens AI</title><link rel="stylesheet" href="/workspace.css"><script src="/workspace.js?v=dashboard-login-2" defer></script></head>
+<body><a class="skip-link" href="#view">Skip to content</a><header><a class="brand" href="/">RepoLens</a><button type="button" id="nav-toggle" aria-expanded="false" aria-controls="nav">Menu</button><nav id="nav" aria-label="Main navigation"></nav></header>
+<main><h1 id="title">RepoLens AI</h1><p role="status" id="status"></p><section id="view" tabindex="-1" aria-label="Workspace"></section></main>
 <template id="auth"><form><label>Email address<input type="email" name="email" required autocomplete="email"></label>
 <label>Password<input type="password" name="password" required maxlength="256"></label><button></button></form>
 <p><a href="/forgot-password">Forgot password?</a> · <a href="/register">Create an account</a> · <a href="/login">Sign in</a></p></template>
 <template id="recover"><form><label>Email address<input type="email" name="email" autocomplete="email" required></label><button>Send reset link</button></form></template>
 <template id="reset"><form><label>New password (at least 12 characters)<input type="password" name="password" autocomplete="new-password" minlength="12" maxlength="256" required></label><button>Reset password</button></form></template>
-<template id="submission"><form id="lookup"><label>GitHub repository URL<input type="url" name="url" placeholder="https://github.com/owner/repository" required></label><button>Load repository</button></form>
-<p>Public repositories need no GitHub connection. For private repositories, connect GitHub in your profile. GitHub OAuth requests the repo scope, which can grant write access. RepoLens only reads repository data.</p>
-<form id="selection" hidden><h2 id="identity"></h2>
-<label>Branch<input name="branch" list="branches" required></label><datalist id="branches"></datalist>
-<label>Commit SHA (leave empty for branch head)<input name="sha" list="commits" pattern="[0-9a-f]{40}"></label><datalist id="commits"></datalist>
-<p>Ingest supported text source at this commit. Binary, generated, oversized and sensitive files are filtered.</p><button>Start ingestion</button></form></template>
+<template id="dashboard">
+  <div class="workspace-actions">
+    <a class="workspace-card" href="/analyze" aria-labelledby="analyze-title" aria-describedby="analyze-description">
+      <h2 id="analyze-title">Analyze</h2>
+      <p id="analyze-description">Open a GitHub repository to explore its code, trace dependencies, and ask questions about a commit.</p>
+      <span class="card-arrow" aria-hidden="true">→</span>
+    </a>
+    <a class="workspace-card" href="/search" aria-labelledby="search-title" aria-describedby="search-description">
+      <h2 id="search-title">Search</h2>
+      <p id="search-description">Describe a project to find matching public GitHub repositories. Choose a result to analyze its code.</p>
+      <span class="card-arrow" aria-hidden="true">→</span>
+    </a>
+  </div>
+</template>
+<template id="project-search">
+  <section class="import-box">
+    <h2>Find a repository</h2>
+    <form role="search">
+      <label for="project-query">Find a public GitHub repository
+        <input id="project-query" type="search" name="q" placeholder="House Price Prediction System" required maxlength="160">
+      </label>
+      <button type="submit">Search repositories</button>
+    </form>
+  </section>
+  <p class="project-search-status" role="status"></p>
+  <ol class="project-results" aria-label="Matching repositories"></ol>
+  <section class="history-section" aria-labelledby="recent-title">
+    <h2 id="recent-title">Recent searches</h2>
+    <p class="history-message" role="status">Loading recent searches…</p>
+    <ul class="search-history"></ul>
+  </section>
+</template>
+<template id="sample-walkthrough">
+<article class="sample-walkthrough">
+  <div class="section-label">Sample walkthrough</div>
+  <h3>Where does RepoLens serve the dashboard?</h3>
+  <div class="excerpt"><div class="file-caption">app/main.py</div><pre><code>def page():
+    return FileResponse(assets / "index.html")</code></pre></div>
+  <details><summary>Read the explanation</summary><p>FastAPI routes a visit to the dashboard to this handler. It returns the workspace HTML, which loads the interface in your browser.</p></details>
+</article>
+</template>
 </body></html>

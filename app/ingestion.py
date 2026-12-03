@@ -6,7 +6,7 @@ from fastapi import HTTPException
 from pymongo import ReturnDocument
 
 from .auth import github_token
-from .github import MAX_FILE_BYTES, GitHub, require_sha
+from .github import MAX_FILE_BYTES, GitHub, GitHubRateLimit, require_sha
 from .store import atomic, audit, database, now, record, uid
 
 MAX_FILES = 500
@@ -126,6 +126,14 @@ class LostLease(Exception):
     pass
 
 
+def runnable_jobs():
+    timestamp = now()
+    return {"$or": [
+        {"status": "queued", "$or": [{"retry_at": {"$exists": False}}, {"retry_at": {"$lte": timestamp}}]},
+        {"status": "running", "updated_at": {"$lt": timestamp - LEASE_SECONDS}},
+    ]}
+
+
 def progress(db, job_id, lease, tx=None, **values):
     changed = db.analysis_jobs.update_one(
         {"_id": job_id, "status": "running", "lease": lease},
@@ -144,10 +152,7 @@ def run_job(job_id):
         job = db.analysis_jobs.find_one_and_update(
             {
                 "_id": job_id,
-                "$or": [
-                    {"status": "queued"},
-                    {"status": "running", "updated_at": {"$lt": now() - LEASE_SECONDS}},
-                ],
+                **runnable_jobs(),
             },
             {
                 "$set": {
@@ -155,8 +160,7 @@ def run_job(job_id):
                     "stage": "validating_repository",
                     "lease": lease,
                     "updated_at": now(),
-                    "processed": 0,
-                    "total": 0,
+                    "error": None,
                 },
                 "$inc": {"attempts": 1},
             },
@@ -173,6 +177,8 @@ def run_job(job_id):
     if not job:
         return
     version_id = job["version_id"]
+    records = []
+    checked = 0
     try:
         if job["attempts"] > 3:
             raise HTTPException(503, "Worker retry limit reached. Retry the analysis.")
@@ -184,13 +190,20 @@ def run_job(job_id):
         progress(db, job_id, lease, stage="retrieving_tree")
         tree = api.tree(repo, version.tree_sha)
         progress(db, job_id, lease, stage="filtering_files")
-        files = eligible(tree)
-        progress(db, job_id, lease, stage="retrieving_files", total=len(files))
-        records = []
-        for done, (path, sha, size, language) in enumerate(files, 1):
+        files = sorted(eligible(tree))
+        saved = db.ingestion_checkpoints.find_one({"_id": job_id})
+        if saved:
+            checked = saved["processed"]
+            records = saved["records"]
+        progress(db, job_id, lease, stage="retrieving_files", total=len(files), processed=checked)
+        remaining = files[checked:]
+        blobs = api.archive_blobs(repo, version.commit_sha, remaining) if len(remaining) > 1 else {}
+        for path, sha, size, language in remaining:
             if time.monotonic() - started >= MAX_SECONDS:
                 raise HTTPException(408, "Ingestion deadline exceeded.")
-            raw = api.blob(repo, sha)
+            if sha not in blobs:
+                blobs[sha] = api.blob(repo, sha)
+            raw = blobs[sha]
             if len(raw) != size:
                 raise HTTPException(502, "GitHub blob size differs from the pinned tree.")
             try:
@@ -209,7 +222,8 @@ def run_job(job_id):
                         "content": content,
                     }
                 )
-            progress(db, job_id, lease, processed=done)
+            checked += 1
+            progress(db, job_id, lease, processed=checked)
         progress(db, job_id, lease, stage="storing_files")
 
         def publish(tx):
@@ -217,6 +231,7 @@ def run_job(job_id):
             db.repository_files.delete_many({"version_id": version_id}, session=tx)
             if records:
                 db.repository_files.insert_many(records, session=tx)
+            db.ingestion_checkpoints.delete_one({"_id": job_id}, session=tx)
             db.repository_versions.update_one(
                 {"_id": version_id}, {"$set": {"status": "completed", "analyzed_at": now()}}, session=tx
             )
@@ -225,6 +240,22 @@ def run_job(job_id):
         atomic(db, publish)
     except LostLease:
         return
+    except GitHubRateLimit as exc:
+        def defer(tx):
+            # A quota pause does not consume the worker-crash retry budget.
+            retry_at = max(exc.retry_at, now() + min(900, 60 * 2 ** min(job.get("quota_pauses", 0), 4)))
+            progress(db, job_id, lease, tx=tx, status="queued", stage="waiting_for_github",
+                     retry_at=retry_at, quota_pauses=job.get("quota_pauses", 0) + 1,
+                     attempts=job["attempts"] - 1, error=None)
+            if checked:
+                db.ingestion_checkpoints.replace_one({"_id": job_id}, {
+                    "_id": job_id, "repository_id": job["repository_id"], "processed": checked, "records": records
+                }, upsert=True, session=tx)
+            db.repository_versions.update_one({"_id": version_id}, {"$set": {"status": "queued"}}, session=tx)
+        try:
+            atomic(db, defer)
+        except LostLease:
+            return
     except Exception as exc:  # noqa: BLE001 -- persist unexpected worker failures for the job owner
         message = (
             str(exc.detail) if isinstance(exc, HTTPException) else "Ingestion failed. Retry the analysis."
@@ -232,6 +263,7 @@ def run_job(job_id):
 
         def fail(tx):
             progress(db, job_id, lease, tx=tx, status="failed", stage="failed", error=message)
+            db.ingestion_checkpoints.delete_one({"_id": job_id}, session=tx)
             db.repository_versions.update_one(
                 {"_id": version_id}, {"$set": {"status": "failed"}}, session=tx
             )

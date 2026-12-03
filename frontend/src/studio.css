@@ -15,30 +15,30 @@
 }
 .commit {
   justify-content: space-between;
-  color: var(--ink);
+  color: var(--ink-primary);
 }
 .studio-tabs {
   margin: 2rem 0;
   gap: 0.3rem;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-subtle);
   padding-bottom: 0.7rem;
 }
 .studio-tabs button,
 .explorer aside button {
   background: transparent;
-  color: var(--ink);
+  color: var(--ink-primary);
 }
 .studio-tabs button[aria-current] {
-  background: var(--sage);
+  background: var(--surface-sage);
 }
 .stats > div,
 .stats > article {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: 0.8rem;
   padding: 1rem;
   flex: 1;
   min-width: 9rem;
-  background: var(--canvas);
+  background: var(--bg-canvas);
 }
 .stats strong {
   display: block;
@@ -56,7 +56,7 @@
 }
 .graph {
   height: 32rem;
-  background: var(--canvas);
+  background: var(--bg-canvas);
 }
 .explorer {
   display: grid;
@@ -81,8 +81,8 @@
   overflow: auto;
   height: 28rem;
   margin: 1rem 0;
-  background: var(--canvas);
-  border: 1px solid var(--border);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
 }
 .source > div {
   display: flex;
@@ -91,15 +91,15 @@
 }
 .source button {
   background: transparent;
-  color: var(--ink);
+  color: var(--ink-primary);
   min-width: 3rem;
   padding: 0.1rem 0.5rem;
 }
 .source .selected {
-  background: var(--sage);
+  background: var(--surface-sage);
 }
 .studio article {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-subtle);
   padding: 1rem 0;
 }
 .studio article button {
@@ -111,7 +111,7 @@
   font-size: 0.9rem;
 }
 .studio td {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-subtle);
   padding: 0.4rem;
 }
 .studio select {
@@ -138,8 +138,107 @@
   }
 }
 
-.analysis-picker {display:flex; align-items:center; gap:.6rem; margin-left:auto; font-size:.9rem}
-.analysis-picker select {width:auto}
-.studio-tabs button:hover,.explorer aside button:hover {background:var(--sage)}
+
+.repository-layout {
+  display:grid;
+  grid-template-columns:minmax(9.5rem,12rem) minmax(0,1fr);
+  gap:clamp(1.25rem,3vw,3rem);
+  align-items:start;
+}
+.studio #view {padding:0;border:0;background:transparent}
+.commit {
+  border-block:1px solid var(--border-subtle);
+  padding:.85rem 0;
+  margin-bottom:1.6rem;
+  color:var(--ink-secondary);
+}
 .commit a {font-weight:700}
-@media(max-width:700px) {.analysis-picker {margin-left:0; flex-basis:100%; margin-top:.5rem}}
+.commit span {font-size:.85rem}
+.studio-tabs {
+  display:grid;
+  gap:.2rem;
+  position:sticky;
+  top:1rem;
+  margin:0;
+  padding:0 1rem 0 0;
+  border:0;
+  border-right:1px solid var(--border-subtle);
+}
+.studio-tabs button {
+  width:100%;
+  padding:.55rem .8rem;
+  color:var(--ink-secondary);
+  text-align:left;
+  font-weight:500;
+}
+.studio-tabs button:hover,.explorer aside button:hover {background:var(--surface-sage);color:var(--brand-hover)}
+.studio-tabs button[aria-current],.explorer aside button[aria-current] {
+  background:var(--surface-sage);
+  color:var(--brand-primary);
+  box-shadow:inset 3px 0 var(--brand-primary);
+  font-weight:700;
+}
+.analysis-links {display:grid;gap:.2rem;margin-top:1rem;border-top:1px solid var(--border-subtle);padding-top:1rem}
+.analysis-links .section-label {margin:0 .8rem .4rem}
+.analysis-picker {display:none}
+.repository-content {min-width:0}
+.repository-content > h2:first-child {margin-top:0}
+.stats {align-items:stretch;gap:.65rem}
+.stats > div {min-width:7.5rem;background:var(--surface-code);color:var(--ink-secondary)}
+.stats strong {color:var(--ink-primary);font-variant-numeric:tabular-nums}
+.bars meter {accent-color:var(--brand-primary)}
+.bars meter::-webkit-meter-optimum-value {background:var(--brand-primary)}
+.bars meter::-moz-meter-bar {background:var(--brand-primary)}
+.explorer {grid-template-columns:minmax(9rem,1fr) minmax(0,3fr)}
+.explorer aside {
+  border:1px solid var(--border-subtle);
+  border-radius:8px;
+  padding:.75rem;
+}
+.explorer aside button {overflow-wrap:anywhere}
+.explorer aside details {padding-top:.3rem}
+.explorer > div > h3 {margin-top:0;font:600 1rem "DM Sans",sans-serif;overflow-wrap:anywhere}
+.source {background:var(--surface-code);border-radius:8px}
+.source > div {min-height:1.65rem;align-items:baseline}
+.source button {color:var(--ink-muted);font:inherit;font-size:.8rem}
+.source .selected {box-shadow:inset 3px 0 var(--brand-primary)}
+.source code {font-size:.875rem}
+.source .hljs-comment {color:var(--ink-muted);font-style:italic}
+.source .hljs-keyword,.source .hljs-selector-tag {color:var(--brand-hover);font-weight:700}
+.source .hljs-title,.source .hljs-built_in {color:var(--status-info)}
+.source .hljs-string,.source .hljs-number {color:var(--amber-text)}
+.studio table {border-collapse:collapse}
+.studio th {background:var(--surface-code);color:var(--ink-secondary);padding:.6rem}
+.studio td {padding:.65rem;overflow-wrap:anywhere}
+.warning,.finding-level {
+  border-inline-start:3px solid var(--amber-accent);
+  background:var(--surface-amber);
+  color:var(--status-warn);
+  padding:.6rem .9rem;
+}
+.finding-level[data-severity=high],.finding-level[data-severity=critical] {border-color:var(--status-err);color:var(--status-err)}
+.graph .react-flow {
+  --xy-background-color:var(--surface-code);
+  --xy-edge-stroke:var(--graph-edge);
+  --xy-edge-stroke-width:2;
+  --xy-node-background-color:var(--bg-canvas);
+  --xy-node-border:1px solid var(--border-strong);
+  --xy-node-color:var(--ink-primary);
+  --xy-controls-button-background-color:var(--bg-canvas);
+  --xy-controls-button-color:var(--ink-primary);
+}
+.graph .react-flow__node:focus-visible {outline:3px solid var(--brand-primary)}
+.graph .react-flow__node.selected {background:var(--surface-sage)}
+@media(max-width:900px){
+  .repository-layout {display:block}
+  .studio-tabs {position:static;display:flex;flex-wrap:wrap;border:0;border-bottom:1px solid var(--border-subtle);padding:0 0 .85rem;margin-bottom:1rem}
+  .studio-tabs button {width:auto}
+  .analysis-links {display:none}
+  .analysis-picker {display:flex;align-items:center;gap:.5rem;font-size:.85rem}
+  .analysis-picker select {width:auto}
+}
+@media(max-width:700px){
+  .analysis-picker {flex-basis:100%}
+  .explorer {display:block}
+  .explorer > div {margin-top:1rem}
+}

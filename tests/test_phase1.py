@@ -1,5 +1,9 @@
 import base64
+import hashlib
+import io
+import zipfile
 from contextlib import contextmanager
+from unittest.mock import Mock
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
@@ -17,6 +21,44 @@ TREE = "3" * 40
 BLOB = "4" * 40
 SOURCE = b"def hello():\n    return 'hello'\n"
 PASSWORD = "a sufficiently long test password"
+
+
+def test_project_search_best_matches(monkeypatch):
+    client = TestClient(app)
+    url = "/api/v1/search/repositories"
+    db = Mock()
+    db.users.find_one_and_update.return_value = {"recent_searches": [{"query": "House Price Prediction System"}]}
+    monkeypatch.setitem(app.dependency_overrides, auth.session, lambda: db)
+    assert client.get(url, params={"q": "housing"}).status_code == 401
+    assert client.get("/api/v1/search/history").status_code == 401
+    monkeypatch.setitem(app.dependency_overrides, auth.current_user, lambda: record({"_id": "reader"}))
+    provider = github.GitHub()
+    monkeypatch.setattr(repositories, "provider", lambda user: provider)
+    calls = []
+
+    def search(path, *, params):
+        calls.append((path, params))
+
+        def repo(name, stars, **extra):
+            return {"html_url": "https://github.com/example/"+name, "private": False,
+                    "stargazers_count": stars, **extra}
+
+        return {"items": [repo("housing", 5), repo("other", 42), repo("old", 10, archived=True),
+                          repo("internal", 1, private=True)], "incomplete_results": True}
+
+    monkeypatch.setattr(provider, "get", search)
+    for invalid in [" ", "?!", "x"*161]:
+        assert client.get(url, params={"q": invalid}).status_code == 422
+    response = client.get(url, params={"q": "House Price Prediction System"})
+    assert response.status_code == 200
+    data = response.json()
+    assert [item["name"] for item in data["items"]] == ["example/housing", "example/other"]
+    assert data["incomplete"] is True
+    assert data["recent_searches"] == ["House Price Prediction System"]
+    assert calls == [("/search/repositories", {
+        "q": f"House Price Prediction System is:public archived:false size:1..{ingestion.MAX_REPO_KB}",
+        "per_page": 15,
+    })]
 
 
 @pytest.fixture
@@ -88,6 +130,20 @@ def signup(client, email="reader@example.com"):
     res = client.post("/api/v1/auth/register", json={"email": email, "password": PASSWORD})
     assert res.status_code == 201, res.text
     return {"Authorization": "Bearer " + res.json()["access_token"]}
+
+
+def test_recent_searches_are_bounded_and_account_owned(service, monkeypatch):
+    client, _ = service
+    first = signup(client)
+    second = signup(client, "second@example.com")
+    history = "/api/v1/search/history"
+    assert client.get(history, headers=first).json() == []
+    monkeypatch.setattr(github.GitHub, "get", lambda *args, **kwargs: {"items": []})
+    for query in [f"Topic {i}" for i in range(11)] + ["  TOPIC   1  ", "???"]:
+        response = client.get("/api/v1/search/repositories", headers=first, params={"q": query})
+        assert response.status_code == (422 if query == "???" else 200)
+    assert client.get(history, headers=first).json() == ["TOPIC 1"] + [f"Topic {i}" for i in range(10, 1, -1)]
+    assert client.get(history, headers=second).json() == []
 
 
 def submit(client, headers):
@@ -171,7 +227,9 @@ def test_private_oauth_and_disconnect(service, monkeypatch):
     with TestClient(app) as other:
         signup(other, "other@example.com")
         assert other.get(callback, params=params).status_code == 400
-    assert client.get(callback, params=params, follow_redirects=False).status_code == 303
+    connected = client.get(callback, params=params, follow_redirects=False)
+    assert connected.status_code == 303
+    assert connected.headers["location"] == "/dashboard"
     assert client.get(callback, params=params).status_code == 400
     db = database()
     user = record(db.users.find_one({"email": "reader@example.com"}))
@@ -289,6 +347,90 @@ def test_filter_and_limits():
     )
     with pytest.raises(HTTPException):
         ingestion.eligible([entry(f"code{i}.py") for i in range(ingestion.MAX_FILES + 1)])
+
+
+def test_archive_uses_two_requests_and_verifies_file_identity(monkeypatch):
+    repo = record({"_id": "r", "owner": "example", "name": "project"})
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as archive:
+        archive.writestr("project-commit/main.py", SOURCE)
+        archive.writestr("project-commit/other.py", SOURCE)
+        archive.writestr("project-commit/.env", "ignored")
+    sha = hashlib.sha1(f"blob {len(SOURCE)}\0".encode() + SOURCE).hexdigest()
+    requests = []
+
+    @contextmanager
+    def stream(method, url, **kwargs):
+        requests.append(url)
+        if url.startswith("https://api.github.com/"):
+            assert kwargs["headers"]["Authorization"] == "Bearer fixture"
+            yield httpx.Response(302, headers={"location": "https://codeload.github.com/example/project/zip/" + HEAD})
+        else:
+            assert "headers" not in kwargs
+            yield httpx.Response(200, content=data.getvalue())
+
+    monkeypatch.setattr(github.httpx, "stream", stream)
+    files = [("main.py", sha, len(SOURCE), "Python"), ("other.py", BLOB, len(SOURCE), "Python")]
+    assert github.GitHub("fixture").archive_blobs(repo, HEAD, files) == {sha: SOURCE}
+    assert len(requests) == 2 and requests[0].endswith("/zipball/" + HEAD)
+
+
+@pytest.mark.parametrize("headers,body,delay", [
+    ({"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "300"}, "", 201),
+    ({"Retry-After": "91"}, "", 91),
+    ({}, "secondary rate limit exceeded", 60),
+])
+def test_github_reset_headers(monkeypatch, headers, body, delay):
+    monkeypatch.setattr(github, "now", lambda: 100)
+    with pytest.raises(github.GitHubRateLimit) as err:
+        github.check_quota(httpx.Response(403, headers=headers, text=body))
+    assert err.value.retry_at == 100 + delay
+    github.check_quota(httpx.Response(403, text="Resource not accessible"))
+
+
+@pytest.mark.parametrize("cancel", [False, True])
+def test_quota_pause_keeps_checked_files_and_waits(service, monkeypatch, cancel):
+    client, _ = service
+    headers = signup(client)
+    base = submit(client, headers)
+    job = analyze(client, headers, base)
+    second = "5" * 40
+    monkeypatch.setattr(github.GitHub, "tree", lambda *args: [
+        dict(type="blob", mode="100644", path=p, sha=s, size=len(SOURCE))
+        for p, s in [("a.py", BLOB), ("b.py", second)]
+    ])
+    monkeypatch.setattr(github.GitHub, "archive_blobs", lambda *args: {})
+    calls = []
+
+    def read(api, repo, sha):
+        calls.append(sha)
+        if calls == [BLOB, second]:
+            raise github.GitHubRateLimit(90)
+        return SOURCE
+
+    monkeypatch.setattr(github.GitHub, "blob", read)
+    ingestion.run_job(job["id"])
+    db = database()
+    endpoint = "/api/v1/analysis-jobs/" + job["id"]
+    paused = client.get(endpoint, headers=headers).json()
+    assert (paused["status"], paused["stage"], paused["processed"]) == ("queued", "waiting_for_github", 1)
+    assert paused["retry_at"] >= ingestion.now() + 85
+    assert db.repository_files.count_documents({}) == 0
+    ingestion.run_job(job["id"])
+    assert calls == [BLOB, second]
+    if cancel:
+        assert client.post(endpoint + "/cancel", headers=headers).json()["status"] == "cancelled"
+        assert db.ingestion_checkpoints.count_documents({}) == 0
+        monkeypatch.setattr(github.GitHub, "resolve", lambda *args: pytest.fail("retry must reuse pinned commit"))
+        retried = client.post(endpoint + "/retry", headers=headers)
+        assert retried.status_code == 202 and retried.json()["commit_sha"] == HEAD
+        return
+    db.analysis_jobs.update_one({"_id": job["id"]}, {"$set": {"retry_at": 0}})
+    ingestion.run_job(job["id"])
+    assert calls == [BLOB, second, second]
+    assert client.get(endpoint, headers=headers).json()["status"] == "completed"
+    assert db.repository_files.count_documents({}) == 2
+    assert db.ingestion_checkpoints.count_documents({}) == 0
 
 
 def test_missing_integrations_and_input_boundaries(service, monkeypatch):

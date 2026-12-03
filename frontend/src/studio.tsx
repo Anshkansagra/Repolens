@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { ReactFlow, Background, Controls } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import hljs from "highlight.js/lib/common";
-import "highlight.js/styles/github.css";
+
 import "./studio.css";
 
 type Api = {
@@ -177,10 +177,12 @@ function Chat({
 function Tree({
   paths,
   open,
+  selectedFile,
   prefix = "",
 }: {
   paths: string[];
   open: (p: string) => void;
+  selectedFile: string;
   prefix?: string;
 }) {
   const groups = new Map<string, string[]>();
@@ -199,11 +201,11 @@ function Tree({
       {[...groups].map(([d, ps]) => (
         <details key={d}>
           <summary>{d}</summary>
-          <Tree paths={ps} prefix={prefix + d} open={open} />
+          <Tree paths={ps} prefix={prefix + d} open={open} selectedFile={selectedFile} />
         </details>
       ))}
       {leaves.map((p) => (
-        <button key={p} onClick={() => open(p)}>
+        <button key={p} aria-current={selectedFile === p ? "true" : undefined} onClick={() => open(p)}>
           {p.slice(prefix.length)}
         </button>
       ))}
@@ -337,6 +339,7 @@ function Studio({ api, data }: { api: Api; data: Data }) {
           {job.branch} · {intel.commit_sha.slice(0, 12)} · {repo.visibility}
         </span>
       </div>
+      <div className="repository-layout">
       <nav className="studio-tabs" aria-label="Repository views">
         {Object.entries(primaryViews).map(([t,label]) => (
           <button
@@ -347,15 +350,21 @@ function Studio({ api, data }: { api: Api; data: Data }) {
             {label}
           </button>
         ))}
+        <div className="analysis-links">
+          <span className="section-label">Analysis</span>
+          {tabs.filter(t => !(t in primaryViews)).map(t => (
+            <button key={t} aria-current={t === tab ? "page" : undefined} onClick={() => select(t)}>{t}</button>
+          ))}
+        </div>
         <label className="analysis-picker">
           Analysis views
-          <select aria-label="Analysis views" value={tab in primaryViews ? "" : tab}
-            onChange={e => { if (e.target.value) select(e.target.value); }}>
+          <select value={tab in primaryViews ? "" : tab} onChange={e => { if (e.target.value) select(e.target.value); }}>
             <option value="">Choose a view</option>
             {tabs.filter(t => !(t in primaryViews)).map(t => <option key={t}>{t}</option>)}
           </select>
         </label>
       </nav>
+      <section className="repository-content" aria-label="Current view">
       <h2>{tab === "AI Chat" ? "Ask RepoLens" : tab}</h2>
       {error && <p role="alert">{error}</p>}
       {busy && <p role="status">Working on this snapshot…</p>}
@@ -395,7 +404,7 @@ function Studio({ api, data }: { api: Api; data: Data }) {
             )}
           />
           {intel.warnings.length > 0 && (
-            <p>Parsing was incomplete for {intel.warnings.join(", ")}.</p>
+            <p className="warning">Parsing was incomplete for {intel.warnings.join(", ")}.</p>
           )}
         </>
       )}
@@ -439,6 +448,7 @@ function Studio({ api, data }: { api: Api; data: Data }) {
               <input value={filter} onChange={(e) => Q(e.target.value)} />
             </label>
             <Tree
+              selectedFile={file}
               paths={paths.filter((p) =>
                 p.toLowerCase().includes(filter.toLowerCase()),
               )}
@@ -570,7 +580,7 @@ function Studio({ api, data }: { api: Api; data: Data }) {
             Run security analysis
           </button>
           {issues.map((x) => (
-            <p key={x}>{x}</p>
+            <p className="warning" key={x}>{x}</p>
           ))}
           <Bars counts={counts(findings.map((f) => f.severity))} />
           {!findings.length && (
@@ -585,7 +595,7 @@ function Studio({ api, data }: { api: Api; data: Data }) {
           {findings.map((f, i) => (
             <article key={i}>
               <h3>{f.title}</h3>
-              <p>
+              <p className="finding-level" data-severity={f.severity.toLowerCase()}>
                 {f.severity} · {f.tool}
               </p>
               <button onClick={() => open(f.file_path, f.start_line)}>
@@ -611,7 +621,7 @@ function Studio({ api, data }: { api: Api; data: Data }) {
           </button>
           {report && <pre>{report}</pre>}
           {issues.map((e) => (
-            <p key={e}>{e}</p>
+            <p className="warning" key={e}>{e}</p>
           ))}
           <h3>Developer onboarding</h3>
           <p>
@@ -760,6 +770,8 @@ function Studio({ api, data }: { api: Api; data: Data }) {
             </p>
           </article>
         ))}
+      </section>
+      </div>
     </>
   );
 }

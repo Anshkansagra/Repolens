@@ -79,7 +79,7 @@ def test_workspace(ready, mongo_db):
         page.route("http://testserver/**", serve)
         page.goto("http://testserver/repositories/" + id)
         expect(page.get_by_role("heading", name="Overview", exact=True)).to_be_visible()
-        page.get_by_label("Analysis views").select_option("Architecture")
+        page.get_by_role("button", name="Architecture", exact=True).click()
         page.locator(".react-flow__node").filter(has_text="src/auth flow.py").click()
         expect(page.locator(".source")).to_contain_text("refresh_token")
         page.get_by_label("Jump to symbol").select_option(label="refresh_token · L4")
@@ -87,7 +87,7 @@ def test_workspace(ready, mongo_db):
         page.get_by_role("button", name="Ask", exact=True).click()
         expect(page.get_by_role("heading", name="Ask RepoLens")).to_be_visible()
         for name in ["Dependencies", "Security", "Documentation", "Reports", "History"]:
-            page.get_by_label("Analysis views").select_option(name)
+            page.get_by_role("button", name=name, exact=True).click()
             expect(page.get_by_role("heading", name=name, exact=True)).to_be_visible()
         page.get_by_label("Compare this commit with").select_option(versions[1])
         expect(page.get_by_text("Two completed security scans", exact=False)).to_be_visible()
