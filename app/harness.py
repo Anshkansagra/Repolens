@@ -20,7 +20,7 @@ from .ollama import analysis_usage
 from .evidence import retrieve, secret_like
 from .rag import select_evidence, verified_citations
 from .repositories import snapshot
-from .security_tools import scan
+from .security_tools import REDACTED_TOOLS, SECURITY_TOOLS, scan
 from .store import atomic, now, session, uid
 
 router = APIRouter(prefix="/api/v1/repositories/{repo_id}")
@@ -221,7 +221,7 @@ def workflow(db, version, repo_url, request, files):
                 url = f"{repo_url}/blob/{version.commit_sha}/{quote(item['file_path'], safe='/')}#L{item['start_line']}-L{item['end_line']}"
                 excerpt = "\n".join(lines[item["start_line"] - 1 : item["end_line"]])
                 evidence = (
-                    "[redacted]" if item["tool"] == "gitleaks" or secret_like(excerpt) else excerpt[:1200]
+                    "[redacted]" if item["tool"] in REDACTED_TOOLS or secret_like(excerpt) else excerpt[:1200]
                 )
                 valid.append({**item, "url": url, "evidence": evidence})
         errors = list(state["errors"])
@@ -314,7 +314,12 @@ def run(repo_id: UUID, data: Request, db=Depends(session), user=Depends(current_
 def findings(repo_id: UUID, version_id: UUID, db=Depends(session), user=Depends(current_user)):
     version = snapshot(db, repo_id, version_id, user)
     run = db.agent_runs.find_one(
-        {"version_id": version.id, "user_id": user.id, "task": {"$in": ["security", "full"]}},
+        {
+            "version_id": version.id,
+            "repository_id": str(repo_id),
+            "user_id": user.id,
+            "task": {"$in": ["security", "full"]},
+        },
         sort=[("created_at", -1), ("_id", -1)],
     )
     if not run:
@@ -322,8 +327,10 @@ def findings(repo_id: UUID, version_id: UUID, db=Depends(session), user=Depends(
     return {
         "run_id": run["_id"],
         "commit_sha": version.commit_sha,
+        "status": run.get("status"),
+        "created_at": run.get("created_at"),
         "errors": run["errors"],
-        "findings": [f for f in run["findings"] if f["tool"] in {"semgrep", "gitleaks", "osv-scanner"}],
+        "findings": [f for f in run["findings"] if f["tool"] in SECURITY_TOOLS],
     }
 
 

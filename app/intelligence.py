@@ -14,6 +14,7 @@ from .auth import current_user
 from .dependency_parser import _load_parsers, _extract_python_imports, _extract_js_imports, _iter_nodes
 from .evidence import SYMBOLS
 from .repositories import snapshot
+from .security_tools import SECURITY_TOOLS
 from .store import session
 
 router = APIRouter(prefix="/api/v1/repositories/{repo_id}")
@@ -26,6 +27,13 @@ def resolve(path, ref, paths):
         folder = posixpath.join(parent, *([".."] * (dots - 1))) if dots else ""
         stem = posixpath.normpath(posixpath.join(folder, ref[dots:].replace(".", "/")))
         candidates = [stem + ".py", posixpath.join(stem, "__init__.py")]
+        if not dots:
+            # Flat scripts and src/ layouts import siblings without a package prefix.
+            module = ref.replace(".", "/")
+            for folder in (parent, "src"):
+                if folder:
+                    local = posixpath.join(folder, module)
+                    candidates += [local + ".py", posixpath.join(local, "__init__.py")]
     elif ref.startswith("."):
         stem = posixpath.normpath(posixpath.join(parent, ref))
         candidates = [stem] + [
@@ -227,7 +235,7 @@ def intelligence(repo_id: UUID, version_id: UUID, db=Depends(session), user=Depe
         sort=[("created_at", -1), ("_id", -1)],
     )
     findings = (
-        [f for f in scan["findings"] if f["tool"] in {"osv-scanner", "gitleaks", "semgrep"}] if scan else []
+        [f for f in scan["findings"] if f["tool"] in SECURITY_TOOLS] if scan else []
     )
     framework_names = {
         "react",

@@ -9,9 +9,92 @@ import tempfile
 import time
 from pathlib import Path
 
+# Tools whose findings appear on the Security page. The built-in rules run in-process,
+# so the page works even when the external scanners are not installed.
+SECURITY_TOOLS = {"semgrep", "gitleaks", "osv-scanner", "builtin-rules", "builtin-secrets"}
+REDACTED_TOOLS = {"gitleaks", "builtin-secrets"}
+
+# (rule id, title, severity, applicable suffixes or None for any text file, pattern)
+BUILTIN_RULES = [
+    ("tls-verify-disabled", "TLS certificate verification disabled", "medium", {".py"},
+     r"\bverify\s*=\s*False\b"),
+    ("node-tls-reject", "TLS certificate verification disabled", "medium", {".js", ".jsx", ".ts", ".tsx"},
+     r"rejectUnauthorized\s*:\s*false|NODE_TLS_REJECT_UNAUTHORIZED\s*=\s*['\"]?0"),
+    ("python-eval", "Dynamic code execution with eval/exec", "high", {".py"},
+     r"(?<![\w.])(?:eval|exec)\s*\("),
+    ("js-eval", "Dynamic code execution with eval/Function", "high", {".js", ".jsx", ".ts", ".tsx"},
+     r"(?<![\w.])eval\s*\(|new\s+Function\s*\("),
+    ("shell-true", "Subprocess call with shell=True", "medium", {".py"},
+     r"subprocess\.\w+\([^)]*shell\s*=\s*True"),
+    ("os-system", "Shell command via os.system/os.popen", "medium", {".py"},
+     r"\bos\.(?:system|popen)\s*\("),
+    ("pickle-load", "Unsafe deserialization with pickle", "high", {".py"},
+     r"\b(?:pickle|cPickle|dill)\.loads?\s*\("),
+    ("yaml-load", "yaml.load without a safe loader", "medium", {".py"},
+     r"\byaml\.load\s*\((?![^)]*(?:SafeLoader|safe_load|CSafeLoader))"),
+    ("weak-hash", "Weak hash algorithm (MD5/SHA1)", "low", {".py", ".js", ".ts", ".java", ".go", ".php"},
+     r"\b(?:hashlib\.(?:md5|sha1)|createHash\(\s*['\"](?:md5|sha1)['\"])"),
+    ("debug-enabled", "Debug mode enabled", "low", {".py"},
+     r"\b(?:debug\s*=\s*True|DEBUG\s*=\s*True)\b"),
+    ("sql-format", "SQL built with string formatting", "medium", {".py", ".js", ".ts", ".php", ".java"},
+     r"""(?i)(?:execute|query|raw)\s*\(\s*(?:f["']|["'][^"']*\b(?:select|insert|update|delete)\b[^"']*["']\s*(?:%|\+|\.format))"""),
+    ("inner-html", "Assignment to innerHTML (possible XSS)", "low", {".js", ".jsx", ".ts", ".tsx", ".html"},
+     r"\.innerHTML\s*=(?!=)|dangerouslySetInnerHTML"),
+    ("cors-wildcard", "CORS allows any origin", "low", None,
+     r"""allow_origins\s*=\s*\[\s*["']\*["']|Access-Control-Allow-Origin["']?\s*[:,]\s*["']\*"""),
+    ("bind-all", "Server binds to all interfaces", "info", {".py", ".js", ".ts"},
+     r"""host\s*=\s*["']0\.0\.0\.0["']"""),
+]
+SECRET_RULES = [
+    ("private-key", "Private key material", r"-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----"),
+    ("aws-access-key", "AWS access key ID", r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
+    ("github-token", "GitHub token", r"\bgh[pousr]_[A-Za-z0-9]{36,}\b"),
+    ("slack-token", "Slack token", r"\bxox[abprs]-[A-Za-z0-9-]{10,}"),
+    ("google-api-key", "Google API key", r"\bAIza[0-9A-Za-z_-]{35}\b"),
+    ("stripe-key", "Stripe secret key", r"\bsk_live_[0-9a-zA-Z]{20,}"),
+    ("jwt", "JSON Web Token", r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"),
+    ("hardcoded-credential", "Hard-coded credential",
+     r"""(?i)\b(?:password|passwd|secret|api[_-]?key|access[_-]?token|client[_-]?secret)\b\s*[:=]\s*["'][^"'\s${}<>]{8,}["']"""),
+]
+_COMPILED = [(r, t, s, x, re.compile(p)) for r, t, s, x, p in BUILTIN_RULES]
+_SECRETS = [(r, t, re.compile(p)) for r, t, p in SECRET_RULES]
+_PLACEHOLDER = re.compile(r"(?i)example|changeme|placeholder|your[_-]|xxxx|dummy|<[^>]+>|\*{3,}|test")
+
+
+def builtin_scan(files, limit=300):
+    """Dependency-free pattern rules. Results are line-anchored like the external scanners."""
+    findings = []
+    for f in files:
+        path = f["path"]
+        suffix = Path(path).suffix.lower()
+        lowered = path.lower()
+        is_test = "test" in lowered or "fixture" in lowered or "example" in lowered
+        for number, line in enumerate(f["content"].splitlines(), 1):
+            if len(line) > 2000:
+                continue
+            for rule, title, severity, suffixes, pattern in _COMPILED:
+                if (suffixes is None or suffix in suffixes) and pattern.search(line):
+                    findings.append(dict(tool="builtin-rules", title=title + " [" + rule + "]",
+                                         file_path=path, start_line=number, end_line=number,
+                                         severity="info" if is_test else severity))
+            for rule, title, pattern in _SECRETS:
+                match = pattern.search(line)
+                if match and not _PLACEHOLDER.search(match.group(0)):
+                    findings.append(dict(tool="builtin-secrets", title="Potential credential: " + title,
+                                         file_path=path, start_line=number, end_line=number,
+                                         severity="medium" if is_test else "high"))
+                    break
+            if len(findings) >= limit:
+                return findings
+    return findings
+
 
 def scan(files, deadline):
     findings, issues = [], []
+    try:
+        findings.extend(builtin_scan(files))
+    except (re.error, RecursionError, KeyError):
+        issues.append("builtin-rules: scan incomplete")
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp).resolve()
         source = root / "source"
@@ -60,7 +143,7 @@ def scan(files, deadline):
         for tool, args in commands.items():
             executable = shutil.which(tool)
             if not executable:
-                issues.append(tool + ": executable unavailable")
+                issues.append(tool + ": not installed; built-in rules were used instead")
                 continue
             remaining = deadline - time.monotonic()
             if remaining < 1:

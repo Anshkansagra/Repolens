@@ -1,26 +1,66 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RepoLens AI</title><link rel="stylesheet" href="/workspace.css"><script src="/workspace.js?v=dashboard-login-2" defer></script></head>
-<body><a class="skip-link" href="#view">Skip to content</a><header><a class="brand" href="/">RepoLens</a><button type="button" id="nav-toggle" aria-expanded="false" aria-controls="nav">Menu</button><nav id="nav" aria-label="Main navigation"></nav></header>
-<main><h1 id="title">RepoLens AI</h1><p role="status" id="status"></p><section id="view" tabindex="-1" aria-label="Workspace"></section></main>
-<template id="auth"><form><label>Email address<input type="email" name="email" required autocomplete="email"></label>
+<title>RepoLens AI</title><link rel="stylesheet" href="/workspace.css?v=shell-3"><script src="/workspace.js?v=shell-3" defer></script></head>
+<body>
+<a class="skip-link" href="#view">Skip to content</a>
+<div class="shell">
+  <aside class="sidebar" aria-label="RepoLens">
+    <div class="sidebar-top">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><span>RepoLens</span></a>
+      <button type="button" id="nav-toggle" aria-expanded="false" aria-controls="nav">Menu</button>
+    </div>
+    <nav id="nav" aria-label="Main navigation"></nav>
+  </aside>
+  <div class="main-col">
+    <header class="topbar">
+      <div class="topbar-text"><p class="eyebrow" id="eyebrow"></p><h1 id="title">RepoLens AI</h1></div>
+    </header>
+    <main>
+      <p role="status" id="status"></p>
+      <section id="view" tabindex="-1" aria-label="Workspace"></section>
+    </main>
+  </div>
+</div>
+<template id="auth"><div class="auth-card"><form><label>Email address<input type="email" name="email" required autocomplete="email" placeholder="you@example.com"></label>
 <label>Password<input type="password" name="password" required maxlength="256"></label><button></button></form>
-<p><a href="/forgot-password">Forgot password?</a> · <a href="/register">Create an account</a> · <a href="/login">Sign in</a></p></template>
-<template id="recover"><form><label>Email address<input type="email" name="email" autocomplete="email" required></label><button>Send reset link</button></form></template>
-<template id="reset"><form><label>New password (at least 12 characters)<input type="password" name="password" autocomplete="new-password" minlength="12" maxlength="256" required></label><button>Reset password</button></form></template>
+<p class="auth-links"><a href="/forgot-password">Forgot password?</a><a href="/register">Create an account</a><a href="/login">Sign in</a></p></div></template>
+<template id="recover"><div class="auth-card"><form><label>Email address<input type="email" name="email" autocomplete="email" required></label><button>Send reset link</button></form><p class="auth-links"><a href="/login">Back to sign in</a></p></div></template>
+<template id="reset"><div class="auth-card"><form><label>New password (at least 12 characters)<input type="password" name="password" autocomplete="new-password" minlength="12" maxlength="256" required></label><button>Reset password</button></form></div></template>
 <template id="dashboard">
+  <section class="hero-panel">
+    <div>
+      <p class="section-label">Code intelligence workspace</p>
+      <h2>Understand any repository, line by line.</h2>
+      <p>Import a GitHub repository, then explore its architecture, dependencies, security findings and documentation. Every answer links to the exact commit and source lines.</p>
+    </div>
+  </section>
   <div class="workspace-actions">
     <a class="workspace-card" href="/analyze" aria-labelledby="analyze-title" aria-describedby="analyze-description">
+      <span class="card-icon" aria-hidden="true">⌕</span>
       <h2 id="analyze-title">Analyze</h2>
       <p id="analyze-description">Open a GitHub repository to explore its code, trace dependencies, and ask questions about a commit.</p>
       <span class="card-arrow" aria-hidden="true">→</span>
     </a>
     <a class="workspace-card" href="/search" aria-labelledby="search-title" aria-describedby="search-description">
+      <span class="card-icon" aria-hidden="true">✦</span>
       <h2 id="search-title">Search</h2>
       <p id="search-description">Describe a project to find matching public GitHub repositories. Choose a result to analyze its code.</p>
       <span class="card-arrow" aria-hidden="true">→</span>
     </a>
   </div>
+  <section class="panel recent-panel">
+    <div class="section-heading"><h2>Recent repositories</h2></div>
+    <ul class="repo-list recent-repos"></ul>
+    <p class="muted recent-empty" role="status">Loading repositories…</p>
+  </section>
+  <section class="feature-grid" aria-label="Workspace views">
+    <div><strong>Architecture</strong><span>Import graph, API routes, entry points and database access.</span></div>
+    <div><strong>Security</strong><span>Built-in rules plus Semgrep, Gitleaks and OSV when installed.</span></div>
+    <div><strong>Dependencies</strong><span>npm and PyPI manifests with advisory matches.</span></div>
+    <div><strong>Documentation</strong><span>Generated onboarding guide you can download as Markdown.</span></div>
+    <div><strong>Reports</strong><span>Saved analyses as PDF, Markdown or JSON.</span></div>
+    <div><strong>History &amp; Compare</strong><span>Diff snapshots of one repository or compare several.</span></div>
+  </section>
 </template>
 <template id="project-search">
   <section class="import-box">
@@ -34,7 +74,7 @@
   </section>
   <p class="project-search-status" role="status"></p>
   <ol class="project-results" aria-label="Matching repositories"></ol>
-  <section class="history-section" aria-labelledby="recent-title">
+  <section class="panel history-section" aria-labelledby="recent-title">
     <h2 id="recent-title">Recent searches</h2>
     <p class="history-message" role="status">Loading recent searches…</p>
     <ul class="search-history"></ul>

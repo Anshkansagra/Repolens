@@ -93,7 +93,10 @@ def test_workspace(ready, mongo_db):
         expect(page.get_by_text("Two completed security scans", exact=False)).to_be_visible()
         page.goto("http://testserver/compare")
         expect(page.get_by_role("button", name="Compare snapshots")).to_be_disabled()
-        page.get_by_label("Select repositories").select_option([id, other])
+        boxes = page.locator(".repo-picker input[type=checkbox]")
+        expect(boxes).to_have_count(2)
+        for box in boxes.all():
+            box.check()
         page.get_by_role("button", name="Compare snapshots").click()
         expect(page.get_by_role("link", name="Open workspace")).to_have_count(2)
         assert not errors, errors

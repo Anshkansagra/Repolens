@@ -6,7 +6,7 @@ const menu = document.querySelector("#nav-toggle");
 menu.addEventListener("click", () => {
     menu.setAttribute("aria-expanded", String(menu.getAttribute("aria-expanded") !== "true"));
 });
-document.querySelector("header").addEventListener("keydown", event => {
+document.querySelector(".sidebar").addEventListener("keydown", event => {
     if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
         menu.setAttribute("aria-expanded","false");
         menu.focus();
@@ -27,6 +27,27 @@ function element(tag, value) {
 function link(label, href) {
     const node = element("a", label);
     node.href = href;
+    return node;
+}
+const ICONS = {
+    dashboard: '<path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/>',
+    analyze: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    search: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+    compare: '<path d="M8 3v18M16 3v18M3 8h5M16 16h5M3 16h5M16 8h5"/>',
+    profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+    signout: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/>',
+    home: '<path d="m3 11 9-7 9 7v9h-6v-6H9v6H3z"/>',
+};
+function icon(name) {
+    const holder = element("span", "");
+    holder.className = "nav-icon";
+    holder.setAttribute("aria-hidden", "true");
+    holder.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICONS[name] + "</svg>";
+    return holder;
+}
+function navLink(label, href, name) {
+    const node = link("", href);
+    node.append(icon(name), element("span", label));
     return node;
 }
 function report(error) {
@@ -75,10 +96,15 @@ function form(node, action) {
         finally { submit.disabled = false; }
     };
 }
-function title(label) { document.querySelector("h1").textContent = label; document.title = label + " · RepoLens AI"; }
+function title(label, eyebrow = "") {
+    document.querySelector("h1").textContent = label;
+    document.querySelector("#eyebrow").textContent = eyebrow;
+    document.title = label + " · RepoLens AI";
+}
+function initials(repo) { return (repo.name || "?").replace(/[^a-z0-9]/gi, "").slice(0, 2) || "?"; }
 function authPage() {
     const register = path === "/register";
-    title(register ? "Create your account" : "Sign in");
+    title(register ? "Create your account" : "Sign in", "RepoLens");
     template("auth");
     const f = view.querySelector("form");
     f.password.autocomplete = register ? "new-password" : "current-password";
@@ -99,14 +125,36 @@ function recovery() {
         else { note.textContent = (await request("/auth/forgot-password","POST",data)).message; }
     });
 }
-function dashboard() {
-    title("RepoLens");
+async function dashboard() {
+    title("RepoLens", "Dashboard");
     template("dashboard");
+    const list = view.querySelector(".recent-repos");
+    const empty = view.querySelector(".recent-empty");
+    try {
+        const repos = await request("/repositories?count=6");
+        list.replaceChildren(...repos.map(repositoryCard));
+        empty.textContent = repos.length ? "" : "No repositories yet. Choose Analyze to import your first one.";
+    } catch (error) { empty.textContent = "Repositories could not be loaded. " + error.message; }
+}
+function repositoryCard(repo) {
+    const item = element("li","");
+    item.dataset.id = repo.id;
+    const base = "/repositories/"+repo.id;
+    const avatar = element("span",initials(repo));
+    avatar.className = "repo-avatar";
+    avatar.setAttribute("aria-hidden","true");
+    const name = link(repo.owner+"/"+repo.name,base);
+    const meta = element("small",repo.default_branch+" · "+repo.visibility+(repo.description ? " · "+repo.description : ""));
+    const actions = element("div","");
+    actions.className = "repo-actions";
+    actions.append(link("Analysis history",base+"/analyzing"));
+    item.append(avatar,name,actions,meta);
+    return item;
 }
 async function analyzePage() {
-    title("Analyze");
+    title("Analyze", "Import a repository");
     const library = element("section","");
-    library.className = "library history-section";
+    library.className = "panel library history-section";
     const libraryHead = element("div","");
     libraryHead.className = "section-heading";
     libraryHead.append(element("h2","Repositories"));
@@ -164,7 +212,10 @@ async function analyzePage() {
     const tracker = element("div","");
     importBox.append(submit,advanced,selection,tracker);
     importBox.prepend(element("h2","Analyze a repository"));
-    view.append(importBox,library);
+    const layout = element("div","");
+    layout.className = "analyze-layout";
+    layout.append(importBox,library);
+    view.append(layout);
     async function suggestCommits() {
         const repo = selectedRepo;
         const name = branch.value;
@@ -209,15 +260,7 @@ async function analyzePage() {
     const empty = element("p","Analyzed repositories will appear here.");
     empty.hidden = true;
     library.append(list,empty);
-    function repositoryRow(repo) {
-        const item = element("li","");
-        item.dataset.id = repo.id;
-        const base = "/repositories/"+repo.id;
-        const name = link(repo.owner+"/"+repo.name,base);
-        const meta = element("small",repo.default_branch+" · "+repo.visibility);
-        item.append(name,meta,link("Analysis history",base+"/analyzing"));
-        return item;
-    }
+    const repositoryRow = repositoryCard;
     const filter = element("input","");
     filter.type = "search";
     filter.placeholder = "Filter repositories...";
@@ -230,7 +273,7 @@ async function analyzePage() {
         const term = filter.value.trim().toLowerCase();
         let matches = 0;
         for (const row of list.children) {
-            row.hidden = !row.firstElementChild.textContent.toLowerCase().includes(term);
+            row.hidden = !row.querySelector("a").textContent.toLowerCase().includes(term);
             if (!row.hidden) matches++;
         }
         empty.hidden = matches > 0;
@@ -410,7 +453,7 @@ async function sourceSearch(base, versionId, filePath = null, initialQuestion = 
     return panel;
 }
 function searchPage() {
-    title("Search");
+    title("Search", "Discover repositories");
     template("project-search");
     const search = view.querySelector("form");
     const input = search.elements.q;
@@ -531,19 +574,28 @@ async function progressPage() {
     const id = path.split("/")[2];
     const base = "/repositories/"+id;
     const repo = await request(base);
-    title(repo.owner+"/"+repo.name);
+    title(repo.owner+"/"+repo.name, "Analysis history");
     const jobs = await request(base+"/analysis");
     const selected = new URLSearchParams(location.search).get("job") || jobs[0]?.id;
     if (!selected) { view.append(element("p","No ingestion jobs yet."),link("Start ingestion","/analyze")); return; }
     const tracker = element("div","");
-    view.append(tracker,element("h2","Analysis history"));
+    const historyPanel = element("section","");
+    historyPanel.className = "panel";
+    historyPanel.append(element("h2","Analysis history"));
+    view.append(tracker,historyPanel);
     const historyList = element("ul","");
+    historyList.className = "job-list";
     for (const job of jobs) {
         const li = element("li","");
-        li.append(link(job.branch+" · "+job.commit_sha.slice(0,12)+" · "+job.status,path+"?job="+job.id));
+        const row = link("",path+"?job="+job.id);
+        const state = element("span",job.status);
+        state.className = "badge"+(job.status === "failed" ? " err" : job.status === "completed" ? "" : " warn");
+        row.append(element("span",job.branch+" · "+job.commit_sha.slice(0,12)),state);
+        if (job.id === selected) row.setAttribute("aria-current","true");
+        li.append(row);
         historyList.append(li);
     }
-    view.append(historyList);
+    historyPanel.append(historyList);
     await trackJob(tracker,base,selected,repo.owner+"/"+repo.name,true);
 }
 async function trackJob(host,base,id,name,showChat = false) {
@@ -604,16 +656,21 @@ async function trackJob(host,base,id,name,showChat = false) {
     await sync();
 }
 async function main() {
-    document.body.classList.toggle("account-page",["/login","/register","/forgot-password","/profile"].includes(path));
+    const isPublic = ["/","/login","/register","/forgot-password"].includes(path);
+    document.body.classList.toggle("public", isPublic);
+    document.body.classList.toggle("account-page",["/login","/register","/forgot-password"].includes(path));
+    if (isPublic) nav.append(navLink("Open workspace","/dashboard","dashboard"),navLink("Sign in","/login","profile"),navLink("Create account","/register","home"));
     if (path === "/forgot-password") return recovery();
     if (["/login","/register"].includes(path)) return authPage();
     if (path === "/") {
         document.body.classList.add("landing");
         title("Investigate a codebase");
-        nav.append(link("Open workspace","/dashboard"),link("Sign in","/login"),link("Create account","/register"));
         const intro = element("div","");
         intro.className = "landing-intro";
-        intro.append(element("p","Trace a question from a GitHub repository to the exact source lines behind the answer."));
+        const tag = element("div","Code intelligence for GitHub");
+        tag.className = "section-label";
+        intro.append(tag,element("h2","Investigate a codebase"),
+            element("p","Trace a question from a GitHub repository to the exact source lines behind the answer: architecture, security, dependencies and documentation in one workspace."));
         view.append(intro,document.getElementById("sample-walkthrough").content.cloneNode(true));
         const submit = element("form","");
         const label = element("label","GitHub repository URL");
@@ -630,11 +687,17 @@ async function main() {
         }
         throw error;
     }
-    document.querySelector("header .brand").href = "/dashboard";
-    nav.append(link("Dashboard","/dashboard"),link("Analyze","/analyze"),link("Search","/search"),link("Compare","/compare"),link("Profile","/profile"),
-        button("Sign out",async () => { await request("/auth/logout","POST"); token = null; location.assign("/login"); }));
+    document.querySelector(".brand").href = "/dashboard";
+    const signOut = button("",async () => { await request("/auth/logout","POST"); token = null; location.assign("/login"); });
+    signOut.append(icon("signout"),element("span","Sign out"));
+    const section = element("div","Workspace");
+    section.className = "nav-section";
+    const tools = element("div","Account");
+    tools.className = "nav-section";
+    nav.append(navLink("Dashboard","/dashboard","dashboard"),section,navLink("Analyze","/analyze","analyze"),navLink("Search","/search","search"),
+        navLink("Compare","/compare","compare"),tools,navLink("Profile","/profile","profile"),signOut);
     for (const item of nav.querySelectorAll("a")) {
-        if (item.pathname === path) item.setAttribute("aria-current","page");
+        if (item.pathname === path || (item.pathname === "/analyze" && path.startsWith("/repositories/"))) item.setAttribute("aria-current","page");
     }
     document.body.classList.toggle("workspace-page", ["/dashboard","/analyze","/search"].includes(path));
     if (path === "/dashboard") return dashboard();
@@ -642,13 +705,24 @@ async function main() {
     if (path === "/search") return searchPage();
     if (path === "/profile") {
         const me = await request("/auth/me");
-        title("Your profile");
-        view.append(element("p",me.email),element("p","GitHub · "+(me.github_connected ? "connected" : "disconnected")),
-                    element("p","Private repository access requests GitHub’s repo scope. RepoLens reads metadata and source files."));
-        view.append(button(me.github_connected ? "Disconnect GitHub" : "Connect GitHub",async () => {
-            if (me.github_connected) { await request("/auth/github","DELETE"); location.reload(); }
-            else location.assign((await request("/auth/github/start","POST")).url);
-        }));
+        title("Your profile", "Account");
+        const card = element("section","");
+        card.className = "profile-card";
+        const emailRow = element("div","");
+        emailRow.className = "profile-row";
+        emailRow.append(element("strong","Email"),element("span",me.email));
+        const githubRow = element("div","");
+        githubRow.className = "profile-row";
+        const state = element("span",me.github_connected ? "Connected" : "Not connected");
+        state.className = "badge"+(me.github_connected ? "" : " warn");
+        githubRow.append(element("strong","GitHub"),state);
+        card.append(element("h2","Account"),emailRow,githubRow,
+            element("p","Private repository access requests GitHub’s repo scope. RepoLens reads metadata and source files only."),
+            button(me.github_connected ? "Disconnect GitHub" : "Connect GitHub",async () => {
+                if (me.github_connected) { await request("/auth/github","DELETE"); location.reload(); }
+                else location.assign((await request("/auth/github/start","POST")).url);
+            }));
+        view.append(card);
         return;
     }
     if (path === "/compare" || /^\/repositories\/[^/]+$/.test(path)) {

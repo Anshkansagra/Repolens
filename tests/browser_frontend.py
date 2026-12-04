@@ -104,7 +104,7 @@ def test_dashboard_to_cited_source(width):
             expect(page.get_by_role("link", name="Profile")).to_be_hidden()
         workspace = page.locator("#view")
         expect(page.get_by_role("heading", level=1)).to_have_text("RepoLens")
-        expect(workspace.get_by_role("link")).to_have_count(2)
+        expect(workspace.locator(".workspace-card")).to_have_count(2)
         expect(workspace.locator("form")).to_have_count(0)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         workspace.get_by_role("link", name="Analyze", exact=True).click()
